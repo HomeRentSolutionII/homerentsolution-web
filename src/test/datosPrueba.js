@@ -1,6 +1,6 @@
 // Datos de ejemplo para las pruebas. Tienen la misma forma que devuelven los módulos de src/api,
 // así las pruebas simulan el backend (con vi.mock) sin necesitar los microservicios encendidos.
-import propiedadesJson from '../assets/js/propiedades.json'
+import propiedadesJson from './propiedades.json'
 
 // Las 20 propiedades de ejemplo, como las entrega src/api/propiedades.js
 export const PROPIEDADES = propiedadesJson.map((propiedad, indice) => ({
