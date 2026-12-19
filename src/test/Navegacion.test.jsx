@@ -7,9 +7,11 @@ import Encabezado from '../components/Encabezado'
 import RutaProtegida from '../components/RutaProtegida'
 import DetallePropiedad from '../pages/DetallePropiedad'
 import { ADMIN, ANFITRION, INQUILINO, PROPIEDADES } from './datosPrueba'
+import { listarComentarios } from '../api/comentarios'
 
 // MS-Propiedades simulado
 vi.mock('../api/propiedades')
+vi.mock('../api/comentarios')
 
 describe('Encabezado', () => {
   it('Muestra la cantidad de reservas y el botón Ingresar si no hay sesión', () => {
@@ -81,6 +83,7 @@ describe('RutaProtegida', () => {
 
 describe('DetallePropiedad', () => {
   beforeEach(() => {
+    listarComentarios.mockResolvedValue([])
     obtenerPropiedad.mockImplementation(async (id) => PROPIEDADES.find((propiedad) => propiedad.id === Number(id)) || null)
   })
 
