@@ -1,158 +1,127 @@
-# Home Rent Solution — Frontend en React
+# 🏡 Home Rent Solution · Frontend
 
-Proyecto de DSY1104 Desarrollo Full Stack II, Evaluación Parcial 3.
-Stack: **React + Vite**, **React Router**, **React Bootstrap**, **axios** y pruebas con **Vitest**.
+[![CI](https://github.com/HomeRentSolutionII/homerentsolution-web/actions/workflows/ci.yml/badge.svg)](https://github.com/HomeRentSolutionII/homerentsolution-web/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/React_Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-114_pruebas-6E9F18?logo=vitest&logoColor=white)
 
-Los datos vienen del backend de microservicios en Spring Boot: todas las peticiones van al
-**API Gateway** (`http://localhost:8090`), que revisa el token JWT y las envía al microservicio que corresponde.
+Aplicación web para arrendar casas, departamentos y cabañas por temporada en Chile. Es una SPA en **React** que consume un backend de **11 microservicios en Spring Boot** a través de un **API Gateway con autenticación JWT**.
 
-## Cómo levantarlo con el backend
+🔗 **Backend:** [github.com/Home-Rent-Solution](https://github.com/Home-Rent-Solution)
 
-1. Levantar el backend (ver el README del repo `infraestructura`): Eureka, los microservicios y al final el Gateway.
-2. En esta carpeta: `npm install` (la primera vez) y `npm run dev`.
-3. Abrir **http://localhost:5173**. Tiene que ser ese puerto: el Gateway solo acepta peticiones (CORS) desde ahí.
+![Catálogo de propiedades](docs/capturas/catalogo.jpg)
 
-Para usar otro Gateway, crear un archivo `.env.local` con `VITE_API_URL=http://otra-direccion:puerto`.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/capturas/detalle.jpg" alt="Detalle de una propiedad con el panel de reserva"><br><sub>Detalle de propiedad y reserva</sub></td>
+    <td width="50%"><img src="docs/capturas/admin-reservas.png" alt="Panel de administración con el listado de reservas"><br><sub>Panel de administración</sub></td>
+  </tr>
+</table>
+
+## Funcionalidades
+
+- Catálogo de propiedades con filtros por ubicación, tipo y precio, y detalle de cada una.
+- Reservas con fechas y total por temporada, calculado por MS-Precios antes de confirmar.
+- Registro e inicio de sesión con **JWT**: el token de acceso dura 15 minutos y se renueva solo con el de renovación (7 días).
+- Pantallas y botones según el rol: visitante, inquilino, anfitrión o administrador.
+- Panel de administración: propiedades, reservas, usuarios y mensajes de contacto.
+- Formularios validados (RUN chileno, correo, contraseña, fechas) y diseño responsivo con React Bootstrap.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U([Navegador]) --> FE["Frontend<br/>React + Vite"]
+    FE -->|"REST + JWT"| GW["API Gateway :8090<br/>valida token y rol"]
+    GW --> MS["Microservicios Spring Boot<br/>Usuarios · Propiedades · Reservas<br/>Precios · Mensajería · …"]
+    MS --> DB[("MySQL")]
+```
+
+Todas las peticiones pasan por el **API Gateway**, que revisa el JWT y el rol antes de enviarlas al microservicio que corresponde. El frontend también oculta lo que cada rol no puede usar, pero la seguridad real está en el Gateway.
+
+`src/api/cliente.js` configura axios para agregar el token a cada petición. Cuando el Gateway responde 401 por token vencido, pide uno nuevo y repite la petición sin que el usuario lo note.
+
+## Stack
+
+| Uso | Tecnología |
+|---|---|
+| Interfaz | React 19, React Router 7, React Bootstrap / Bootstrap 5.3 |
+| Herramientas | Vite 8, ESLint |
+| Conexión con el backend | axios (interceptores para el JWT) |
+| Pruebas | Vitest, React Testing Library, jsdom |
+| Integración continua | GitHub Actions: lint, pruebas y build en cada push y PR |
+
+## Cómo levantarlo
+
+Requiere **Node.js 22.13** o superior.
+
+1. Levanta el backend siguiendo el [README de Infraestructura](https://github.com/Home-Rent-Solution/Infraestructura).
+2. Instala y arranca el frontend:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Abre **http://localhost:5173**. Tiene que ser ese puerto: el Gateway solo acepta peticiones (CORS) desde ahí.
+
+Para apuntar a otro Gateway, copia `.env.example` como `.env.local` y cambia `VITE_API_URL`.
+
+### Cuentas de prueba
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@duoc.cl` | `admin123` |
+| Anfitrión | `anfitrion@duoc.cl` | `anfitrion1` |
+| Inquilino | `inquilino@duoc.cl` | `inquilino1` |
+
+| Rol | Puede |
+|---|---|
+| Visitante | Ver el catálogo, armar el carrito, registrarse y escribir por Contacto |
+| Inquilino | Lo anterior, y confirmar reservas y verlas en Mis reservas |
+| Anfitrión | Panel de solo lectura: propiedades y reservas |
+| Administrador | Todo el panel: resumen, propiedades, reservas, usuarios y mensajes |
 
 ## Comandos
 
-Requiere Node.js 22.13 o superior.
-
 | Comando | Qué hace |
 |---|---|
-| `npm install` | Instala las dependencias (solo la primera vez o si cambia `package.json`) |
 | `npm run dev` | Levanta la app en `http://localhost:5173` |
-| `npm test` | Corre las pruebas y las vuelve a correr al guardar cambios |
-| `npm run coverage` | Corre las pruebas una vez y genera el informe de cobertura en `coverage/index.html` |
-| `npm run lint` | Revisa errores de código con ESLint |
+| `npm test` | Corre las pruebas en modo observación |
+| `npm run coverage` | Corre las pruebas una vez y genera el informe de cobertura |
+| `npm run lint` | Revisa el código con ESLint |
+| `npm run build` | Compila la versión de producción en `dist/` |
+
+## Pruebas
+
+**114 pruebas** en 13 archivos, con **87,5 % de cobertura de líneas**. El backend se simula con `vi.mock`, así que las pruebas no necesitan los microservicios encendidos. Cubren el catálogo y sus filtros, el panel de reserva, los formularios, la navegación por rol, el panel de administración, y la sesión y renovación del token.
 
 ## Estructura
 
 ```
 src/
-├── main.jsx               Punto de entrada: carga Bootstrap, estilos y el router
-├── App.jsx                Rutas de todas las páginas, permisos por rol y estado compartido (carrito, sesión)
-├── index.css              Colores y estilos propios (la grilla la pone Bootstrap)
-├── api/                   Conexión con el backend (axios), un archivo por microservicio
-│   ├── cliente.js         axios apuntando al Gateway: agrega el token y lo renueva cuando vence
-│   ├── sesion.js          Tokens y usuario guardados en localStorage (sesión persistente)
-│   ├── auth.js            MS-Usuarios: login, registro y /me
-│   ├── usuarios.js        MS-Usuarios: CRUD del panel (solo administrador)
-│   ├── propiedades.js     MS-Propiedades (y sus reglas de precio en MS-Precios al crear)
-│   ├── precios.js         MS-Precios: precio de una estadía según la temporada
-│   ├── reservas.js        MS-Reservas: crear, listar y ver el detalle
-│   ├── contacto.js        MS-Mensajería: formulario de contacto
-│   └── anfitriones.js     MS-Anfitriones: lista para el formulario de propiedades
-├── assets/js/
-│   └── propiedades.json   Las 20 propiedades de ejemplo (las mismas que carga MS-Propiedades); las usan las pruebas
-├── data/
-│   ├── propiedades.js     Tipos de propiedad y filtros del catálogo
-│   ├── usuarios.js        Tipos de usuario y administrador de prueba
-│   ├── reservas.js        Carrito: estadías elegidas que falta confirmar (localStorage)
-│   └── regiones.js        Regiones y comunas de Chile
-├── utils/
-│   ├── permisos.js        Qué puede hacer cada rol en el frontend
-│   ├── validaciones.js    RUN, correo, contraseña, fechas...
-│   └── formato.js         Precios ($68.000), fechas y noches
-├── components/            Piezas reutilizables (encabezado, pie, tarjeta, RutaProtegida, EstadoCarga...)
-├── pages/                 Una página por archivo
-│   └── admin/             Panel: administrador (todo) y anfitrión (solo ver propiedades y reservas)
-└── test/                  Pruebas con Vitest; simulan el backend con vi.mock (datosPrueba.js tiene los datos)
-
-public/img/                Imágenes de las propiedades y del banner
+├── api/          Conexión con el backend (axios), un archivo por microservicio
+├── components/   Piezas reutilizables: encabezado, tarjetas, RutaProtegida, EstadoCarga…
+├── pages/        Una página por archivo
+│   └── admin/    Panel de administración y de anfitrión
+├── data/         Tipos, filtros, regiones y el carrito (localStorage)
+├── utils/        Permisos por rol, validaciones y formato de precios y fechas
+├── test/         Pruebas con Vitest
+├── App.jsx       Rutas, permisos y estado compartido (sesión y carrito)
+└── main.jsx      Punto de entrada
 ```
 
-## Quién hace qué
+## Equipo
 
-| Integrante | Páginas | Ruta |
-|---|---|---|
-| Víctor | Inicio, Propiedades, Detalle, Mis reservas, Registro, Login | `/`, `/propiedades`, `/propiedades/:id`, `/reservas`, `/registro`, `/login` |
-| Jhohan | Nosotros, Blog, Detalle blog, Contacto | `/nosotros`, `/blog`, `/blog/:id`, `/contacto` |
-| Noemí | Panel de administración | `/admin`, `/admin/propiedades`, `/admin/propiedades/nueva`, `/admin/propiedades/:id/editar`, `/admin/reservas`, `/admin/reservas/:id`, `/admin/usuarios`, `/admin/usuarios/nuevo`, `/admin/usuarios/:id/editar`, `/admin/mensajes` |
-
-## Qué ve cada rol
-
-El frontend oculta pantallas y botones según el rol (`src/utils/permisos.js` y `components/RutaProtegida.jsx`).
-Además, el Gateway vuelve a revisar el rol del token en cada petición, así que saltarse el frontend no sirve.
-
-| Rol | Puede |
+| Integrante | Aporte |
 |---|---|
-| Visitante | Ver el catálogo, armar el carrito, registrarse y escribir por Contacto |
-| Inquilino | Lo anterior, y confirmar reservas y ver sus reservas en Mis reservas |
-| Anfitrión | Panel de solo lectura: propiedades (lista y detalle) y reservas (lista y detalle) |
-| Administrador | Todo el panel: resumen, propiedades, reservas, usuarios y mensajes de contacto |
+| [Víctor Urra](https://github.com/victorurravalenzuela) | Estructura del proyecto; Inicio, Propiedades, Detalle, Mis reservas, Registro y Login; integración con el backend (cliente axios con renovación del token, sesión y rutas protegidas por rol) |
+| [Jhohan Ramírez](https://github.com/jhoramirez-afk) | Nosotros, Blog, Detalle del blog y Contacto |
+| Noemí Paillallao | Panel de administración |
 
-## Cómo agregar tu página
+## Contexto
 
-1. Crea el archivo en `src/pages/`, por ejemplo `src/pages/Nosotros.jsx`:
+Proyecto de la asignatura **DSY1104 Desarrollo Full Stack II** (Duoc UC, 2026). Se construyó en tres etapas:
 
-   ```jsx
-   import { Container } from 'react-bootstrap'
-
-   function Nosotros() {
-     return (
-       <Container as="section" className="py-5">
-         <h1 className="titulo">Nosotros</h1>
-         ...
-       </Container>
-     )
-   }
-
-   export default Nosotros
-   ```
-
-2. En `App.jsx`, impórtala y agrega su ruta:
-
-   ```jsx
-   import Nosotros from './pages/Nosotros'
-   ...
-   <Route path="/nosotros" element={<Nosotros />} />
-   ```
-
-3. Para los datos usa las funciones de `src/api/` (son asíncronas: van al backend), por ejemplo:
-
-   ```jsx
-   import { listarPropiedades, eliminarPropiedad } from '../api/propiedades'
-   ```
-
-4. Escribe las pruebas de tu página en `src/test/`, con el nombre `TuPagina.test.jsx`.
-
-## Guía visual
-
-Para que todas las páginas se vean iguales, **partan copiando una página existente** y cambien solo el contenido:
-formularios → `Login.jsx` / `Registro.jsx`, tablas → `Reservas.jsx`, listados con tarjetas → `Propiedades.jsx`.
-
-| Elemento | Cómo se hace |
-|---|---|
-| Página | `<Container as="section" className="py-5">` |
-| Título de la página | `<h1 className="titulo">` (lleva la línea verde) |
-| Botón principal | `<Button variant="primary">` (sale verde) |
-| Botón secundario | `<Button variant="outline-dark">` |
-| Botón eliminar | `<Button variant="outline-danger">` |
-| Formulario | Dentro de `<Card className="caja-formulario mx-auto shadow-sm">`, con `CampoFormulario` por campo |
-| Tabla | `<Table responsive hover>` |
-| Mensajes | `<Alert variant="success">`, `"danger"` o `"info"` |
-| Columnas | `<Row>` y `<Col md={6}>`, `<Col lg={4}>`... para que sea responsivo |
-
-**Qué evitar:**
-- Las clases de la Parcial 1 (`boton`, `tarjeta-cuerpo`, `contenedor`...): ya no existen y quedan sin estilo.
-- Otros colores de Bootstrap en botones (`success`, `warning`, `info`) o colores escritos a mano. Si hace falta un color, usar `var(--azul)` o `var(--verde)`.
-- `getElementById` para leer formularios: en React los valores van en `useState`.
-
-## Reglas del equipo
-
-- **El menú y el pie no se copian en cada página**: ya están en `App.jsx` y se muestran en todas.
-- **Para maquetar usa Bootstrap** (`Container`, `Row`, `Col`, `Card`, `Form`, `Table`, `Button`) así el sitio queda responsivo y parejo. Solo agrega CSS en `index.css` si Bootstrap no lo resuelve, y avisa al equipo.
-- **Los enlaces internos van con `<Link to="/ruta">`** de React Router, no con `<a href>`; así la página no se recarga.
-- **No edites archivos de otro integrante** sin avisarle. Lo compartido (`App.jsx`, `data/`, `index.css`) se conversa antes.
-- **Antes de subir cambios**, corre `npm test` y `npm run lint` y revisa que no haya errores.
-
-## Usuarios de prueba
-
-MS-Usuarios crea al arrancar un usuario por rol (administrador, anfitrión e inquilino); cuáles son está en el
-README de MS-Usuarios. El botón *Usar cuenta de administrador de prueba* del login rellena el del administrador.
-El administrador y el anfitrión entran a `/admin`; el inquilino, a la tienda.
-
-Los datos viven en las bases de datos de cada microservicio. En el navegador (`localStorage`) solo quedan
-la sesión (`hrs_sesion`, `hrs_tokens`) y el carrito (`hrs_carrito`).
-prueba de control
+1. [v1](https://github.com/HomeRentSolutionII/HomeRentSolution-frontend): sitio en HTML, CSS y JavaScript.
+2. [v2](https://github.com/HomeRentSolutionII/Proyecto-frontend-2): migración a React con datos locales.
+3. **v3 (este repositorio):** integración completa con los microservicios.
