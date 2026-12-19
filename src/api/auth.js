@@ -1,5 +1,3 @@
-// [P3-1] Archivo nuevo. No lo usa nadie hasta que descomentes los bloques [P3-1] de las páginas.
-//
 // Cuenta del usuario: llamadas a MS-Usuarios a través del Gateway.
 import cliente from './cliente'
 

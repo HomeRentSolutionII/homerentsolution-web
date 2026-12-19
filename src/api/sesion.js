@@ -1,5 +1,3 @@
-// [P3-1] Archivo nuevo. No lo usa nadie hasta que descomentes los bloques [P3-1] de App.jsx.
-//
 // Sesión del usuario guardada en el navegador (localStorage): los dos tokens que entrega
 // MS-Usuarios y los datos públicos del usuario. Así la sesión sigue abierta aunque se
 // recargue la página o se cierre el navegador.

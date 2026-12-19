@@ -1,5 +1,3 @@
-// [P3-1] Archivo nuevo. No lo usa nadie hasta que descomentes los bloques [P3-1] de las páginas.
-//
 // Cliente HTTP (axios) para hablar con el backend. Todas las peticiones van al API Gateway,
 // que revisa el token y las envía al microservicio que corresponde.
 import axios from 'axios'

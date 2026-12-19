@@ -1,5 +1,4 @@
-// [P3-1] Archivo nuevo: pruebas de la sesión (api/sesion.js) y del cliente axios (api/cliente.js).
-// No depende de descomentar nada; solo necesita que axios esté instalado.
+// Pruebas de la sesión (api/sesion.js) y del cliente axios (api/cliente.js).
 import axios, { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import cliente, { mensajeDeError } from '../api/cliente'
