@@ -5,6 +5,7 @@ import { mensajeDeError } from '../api/cliente'
 import { obtenerPropiedad } from '../api/propiedades'
 import EstadoCarga from '../components/EstadoCarga'
 import PanelReserva from '../components/PanelReserva'
+import ComentariosPropiedad from '../components/ComentariosPropiedad'
 
 const NORMAS = [
   'Llegada desde las 15:00 horas',
@@ -103,6 +104,7 @@ function DetallePropiedad({ usuario, onAgregarReserva }) {
               <li key={norma}>{norma}</li>
             ))}
           </ul>
+                    <ComentariosPropiedad idPropiedad={propiedad.id} usuario={usuario} />
         </Col>
 
         {/* ===== PANEL DE RESERVA ===== */}
