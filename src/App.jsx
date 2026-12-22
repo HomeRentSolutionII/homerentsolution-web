@@ -17,6 +17,7 @@ import {
 
 import AdminInicio from './pages/admin/AdminInicio'
 import AdminLayout from './pages/admin/AdminLayout'
+import AdminLimpiezas from './pages/admin/AdminLimpiezas'
 import AdminMensajes from './pages/admin/AdminMensajes'
 import AdminPropiedades from './pages/admin/AdminPropiedades'
 import AdminReservas from './pages/admin/AdminReservas'
@@ -147,6 +148,7 @@ function App() {
             <Route path="propiedades/:id/editar" element={soloAdmin(<FormularioPropiedad key="editar" />)} />
             <Route path="reservas" element={<AdminReservas />} />
             <Route path="reservas/:id" element={<DetalleReserva />} />
+            <Route path="limpiezas" element={soloAdmin(<AdminLimpiezas />)} />
             <Route path="usuarios" element={soloAdmin(<AdminUsuarios usuarioActual={usuario} />)} />
             <Route path="usuarios/nuevo" element={soloAdmin(<FormularioUsuario key="nuevo" />)} />
             <Route path="usuarios/:id/editar" element={soloAdmin(<FormularioUsuario key="editar" />)} />
