@@ -3,6 +3,7 @@ import { Button, Card, Col, Row } from 'react-bootstrap'
 import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/cliente'
 import { ESTADOS_LIMPIEZA, obtenerLimpiezaDeReserva } from '../../api/limpiezas'
+import { ESTADOS_PAGO, obtenerPagoDeReserva } from '../../api/pagos'
 import { obtenerPropiedad } from '../../api/propiedades'
 import { obtenerDetalleReserva } from '../../api/reservas'
 import { obtenerSeguroDeReserva } from '../../api/seguros'
@@ -11,32 +12,34 @@ import EtiquetaEstado from '../../components/EtiquetaEstado'
 import { calcularNoches, formatearFecha, formatearPrecio } from '../../utils/formato'
 
 // Detalle de una reserva: MS-Reservas la entrega junto con los datos del inquilino
-// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades, el seguro a MS-Seguros
-// y la limpieza a MS-Limpieza. Si alguno de los dos últimos no responde, se muestra "No disponible".
+// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades, el seguro a MS-Seguros,
+// la limpieza a MS-Limpieza y el pago a MS-Pagos. Si alguno de los tres últimos no responde
+// (o el usuario es anfitrión y no tiene permiso), se muestra "No disponible".
 function DetalleReserva() {
   const { id } = useParams()
-  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, seguro: null, limpieza: null, error: '' })
+  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, seguro: null, limpieza: null, pago: null, error: '' })
 
   useEffect(() => {
     let vigente = true
     obtenerDetalleReserva(id)
       .then(async (reserva) => {
-        const [propiedad, seguro, limpieza] = await Promise.all([
+        const [propiedad, seguro, limpieza, pago] = await Promise.all([
           obtenerPropiedad(reserva.idPropiedad),
           obtenerSeguroDeReserva(id).catch(() => undefined), // undefined: MS-Seguros no respondió
           obtenerLimpiezaDeReserva(id).catch(() => undefined), // undefined: MS-Limpieza no respondió
+          obtenerPagoDeReserva(id).catch(() => undefined), // undefined: MS-Pagos no respondió
         ])
-        if (vigente) setCarga({ id, reserva, propiedad, seguro, limpieza, error: '' })
+        if (vigente) setCarga({ id, reserva, propiedad, seguro, limpieza, pago, error: '' })
       })
       .catch((error) => {
-        if (vigente) setCarga({ id, reserva: null, propiedad: null, seguro: null, limpieza: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
+        if (vigente) setCarga({ id, reserva: null, propiedad: null, seguro: null, limpieza: null, pago: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
       })
     return () => {
       vigente = false
     }
   }, [id])
 
-  const { reserva, propiedad, seguro, limpieza } = carga
+  const { reserva, propiedad, seguro, limpieza, pago } = carga
 
   return (
     <section>
@@ -89,7 +92,20 @@ function DetalleReserva() {
                       {seguro === null && 'Sin seguro'}
                       {seguro && `${seguro.nombre} · cubre hasta ${formatearPrecio(seguro.cobertura)} · ${formatearPrecio(seguro.precio)}`}
                     </li>
-                    <li><strong>Plazo para pagar:</strong> {formatearFecha(reserva.fechaLimitePago)}</li>
+                    <li className="mb-2"><strong>Plazo para pagar:</strong> {formatearFecha(reserva.fechaLimitePago)}</li>
+                    <li>
+                      <strong>Pago:</strong>{' '}
+                      {pago === undefined && 'No disponible'}
+                      {pago === null && 'Sin pago registrado'}
+                      {pago && (
+                        <>
+                          <EtiquetaEstado estado={pago.estado} estados={ESTADOS_PAGO} />
+                          {pago.ultimosDigitos && ` con tarjeta •••• ${pago.ultimosDigitos}`}
+                          {pago.codigoAutorizacion && ` · autorización ${pago.codigoAutorizacion}`}
+                          {pago.montoReembolso > 0 && ` · reembolso ${formatearPrecio(pago.montoReembolso)}`}
+                        </>
+                      )}
+                    </li>
                   </ul>
                 </Card.Body>
               </Card>
