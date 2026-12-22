@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Card, Col, Row } from 'react-bootstrap'
 import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/cliente'
+import { ESTADOS_LIMPIEZA, obtenerLimpiezaDeReserva } from '../../api/limpiezas'
 import { obtenerPropiedad } from '../../api/propiedades'
 import { obtenerDetalleReserva } from '../../api/reservas'
 import { obtenerSeguroDeReserva } from '../../api/seguros'
@@ -10,30 +11,32 @@ import EtiquetaEstado from '../../components/EtiquetaEstado'
 import { calcularNoches, formatearFecha, formatearPrecio } from '../../utils/formato'
 
 // Detalle de una reserva: MS-Reservas la entrega junto con los datos del inquilino
-// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades y el seguro a MS-Seguros.
+// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades, el seguro a MS-Seguros
+// y la limpieza a MS-Limpieza. Si alguno de los dos últimos no responde, se muestra "No disponible".
 function DetalleReserva() {
   const { id } = useParams()
-  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, seguro: null, error: '' })
+  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, seguro: null, limpieza: null, error: '' })
 
   useEffect(() => {
     let vigente = true
     obtenerDetalleReserva(id)
       .then(async (reserva) => {
-        const [propiedad, seguro] = await Promise.all([
+        const [propiedad, seguro, limpieza] = await Promise.all([
           obtenerPropiedad(reserva.idPropiedad),
           obtenerSeguroDeReserva(id).catch(() => undefined), // undefined: MS-Seguros no respondió
+          obtenerLimpiezaDeReserva(id).catch(() => undefined), // undefined: MS-Limpieza no respondió
         ])
-        if (vigente) setCarga({ id, reserva, propiedad, seguro, error: '' })
+        if (vigente) setCarga({ id, reserva, propiedad, seguro, limpieza, error: '' })
       })
       .catch((error) => {
-        if (vigente) setCarga({ id, reserva: null, propiedad: null, seguro: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
+        if (vigente) setCarga({ id, reserva: null, propiedad: null, seguro: null, limpieza: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
       })
     return () => {
       vigente = false
     }
   }, [id])
 
-  const { reserva, propiedad, seguro } = carga
+  const { reserva, propiedad, seguro, limpieza } = carga
 
   return (
     <section>
@@ -54,7 +57,17 @@ function DetalleReserva() {
                       <strong>Fechas:</strong> {formatearFecha(reserva.llegada)} al {formatearFecha(reserva.salida)}
                       {' '}({calcularNoches(reserva.llegada, reserva.salida)} noches)
                     </li>
-                    <li><strong>Reservada el:</strong> {formatearFecha(reserva.fechaReserva)}</li>
+                    <li className="mb-2"><strong>Reservada el:</strong> {formatearFecha(reserva.fechaReserva)}</li>
+                    <li>
+                      <strong>Limpieza:</strong>{' '}
+                      {limpieza === undefined && 'No disponible'}
+                      {limpieza === null && 'Sin limpieza agendada'}
+                      {limpieza && (
+                        <>
+                          <EtiquetaEstado estado={limpieza.estado} estados={ESTADOS_LIMPIEZA} /> programada para el {formatearFecha(limpieza.fechaProgramada)}
+                        </>
+                      )}
+                    </li>
                   </ul>
                 </Card.Body>
               </Card>
