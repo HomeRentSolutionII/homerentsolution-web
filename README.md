@@ -24,6 +24,7 @@ Aplicación web para arrendar casas, departamentos y cabañas por temporada en C
 - Catálogo de propiedades con filtros por ubicación, tipo y precio, y detalle de cada una.
 - Reservas con fechas y total por temporada, calculado por MS-Precios antes de confirmar.
 - Reseñas con estrellas en el detalle de cada propiedad: cualquiera puede leerlas y solo las publica un inquilino que arrendó la propiedad.
+- Seguro de estadía en Mis reservas: el inquilino elige el plan Básico o Premium y el precio se calcula según las noches.
 - Registro e inicio de sesión con **JWT**: el token de acceso dura 15 minutos y se renueva solo con el de renovación (7 días).
 - Pantallas y botones según el rol: visitante, inquilino, anfitrión o administrador.
 - Panel de administración: propiedades, reservas, limpiezas (se agendan solas al crear una reserva), usuarios y mensajes de contacto.
