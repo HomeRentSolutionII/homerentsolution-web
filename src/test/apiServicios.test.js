@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import cliente from '../api/cliente'
 import { calcularPrecio } from '../api/precios'
 import { crearPropiedad, desdeBackend, listarPropiedades, obtenerPropiedad } from '../api/propiedades'
+import { cambiarEstadoLimpieza, listarLimpiezas } from '../api/limpiezas'
 import { crearReserva, listarReservas } from '../api/reservas'
 import { contratarSeguro, obtenerSeguroDeReserva } from '../api/seguros'
 import { crearUsuario } from '../api/usuarios'
@@ -105,6 +106,38 @@ describe('MS-Precios y MS-Reservas', () => {
       ],
     }))
     expect((await listarReservas()).map((reserva) => reserva.id)).toEqual([2, 1])
+  })
+})
+
+describe('MS-Limpieza', () => {
+  it('Lista las limpiezas ordenadas por fecha y traduce sus campos', async () => {
+    simularGateway(() => ({
+      data: [
+        { idLimpieza: 2, idReserva: 2, idPropiedad: 2, fechaProgramada: '2027-01-31T11:00:00', fechaRealizada: null, estadoLimpieza: 'PENDIENTE' },
+        { idLimpieza: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-01-20T11:00:00', fechaRealizada: null, estadoLimpieza: 'PENDIENTE' },
+      ],
+    }))
+
+    const limpiezas = await listarLimpiezas()
+
+    expect(limpiezas.map((limpieza) => limpieza.id)).toEqual([1, 2])
+    expect(limpiezas[0]).toEqual({
+      id: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-01-20', fechaRealizada: '', estado: 'PENDIENTE', observaciones: '',
+    })
+  })
+
+  it('Cambia el estado enviando el nuevo estado como parámetro', async () => {
+    let parametros
+    simularGateway((config) => {
+      parametros = config.params
+      return { data: { idLimpieza: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-01-20T11:00:00', estadoLimpieza: 'EN_PROCESO' } }
+    })
+
+    const limpieza = await cambiarEstadoLimpieza(1, 'EN_PROCESO')
+
+    expect(peticiones[0]).toMatchObject({ metodo: 'PUT', url: '/api/v1/limpiezas/1/estado' })
+    expect(parametros).toEqual({ nuevoEstado: 'EN_PROCESO' })
+    expect(limpieza.estado).toBe('EN_PROCESO')
   })
 })
 

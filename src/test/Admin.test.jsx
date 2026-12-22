@@ -4,6 +4,7 @@ import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listarAnfitriones } from '../api/anfitriones'
 import { eliminarMensaje, listarMensajes } from '../api/contacto'
+import { cambiarEstadoLimpieza, listarLimpiezas, obtenerLimpiezaDeReserva } from '../api/limpiezas'
 import {
   actualizarPropiedad,
   cambiarDisponibilidad,
@@ -18,6 +19,7 @@ import { actualizarUsuario, crearUsuario, eliminarUsuario, listarUsuarios, obten
 import RutaProtegida from '../components/RutaProtegida'
 import AdminInicio from '../pages/admin/AdminInicio'
 import AdminLayout from '../pages/admin/AdminLayout'
+import AdminLimpiezas from '../pages/admin/AdminLimpiezas'
 import AdminMensajes from '../pages/admin/AdminMensajes'
 import AdminPropiedades from '../pages/admin/AdminPropiedades'
 import AdminReservas from '../pages/admin/AdminReservas'
@@ -34,14 +36,28 @@ vi.mock('../api/usuarios')
 vi.mock('../api/contacto')
 vi.mock('../api/anfitriones')
 vi.mock('../api/seguros')
+vi.mock('../api/limpiezas', async (importOriginal) => ({
+  ...(await importOriginal()), // se mantienen ESTADOS_LIMPIEZA y ACCIONES_LIMPIEZA
+  listarLimpiezas: vi.fn(),
+  obtenerLimpiezaDeReserva: vi.fn(),
+  cambiarEstadoLimpieza: vi.fn(),
+}))
 vi.mock('../api/reservas', async (importOriginal) => ({
   ...(await importOriginal()), // se mantiene ESTADOS_RESERVA
   listarReservas: vi.fn(),
   obtenerDetalleReserva: vi.fn(),
 }))
 
+// Limpiezas de MS-Limpieza: la de la reserva 1 está pendiente y la de la reserva 2 ya se hizo
+const LIMPIEZAS = [
+  { id: 2, idReserva: 2, idPropiedad: 2, fechaProgramada: '2026-12-24', fechaRealizada: '2026-12-24', estado: 'COMPLETADA', observaciones: '' },
+  { id: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-07-03', fechaRealizada: '', estado: 'PENDIENTE', observaciones: '' },
+]
+
 beforeEach(() => {
   vi.clearAllMocks()
+  listarLimpiezas.mockResolvedValue(LIMPIEZAS)
+  obtenerLimpiezaDeReserva.mockResolvedValue(null)
   listarPropiedades.mockResolvedValue(PROPIEDADES)
   obtenerPropiedad.mockImplementation(async (id) => PROPIEDADES.find((propiedad) => propiedad.id === Number(id)) || null)
   crearPropiedad.mockImplementation(async (propiedad) => ({ ...propiedad, id: 21, disponible: true }))
@@ -73,6 +89,7 @@ function renderizarPanel(ruta, usuario = ADMIN) {
           <Route path="propiedades/:id/editar" element={soloAdmin(<FormularioPropiedad />)} />
           <Route path="reservas" element={<AdminReservas />} />
           <Route path="reservas/:id" element={<DetalleReserva />} />
+          <Route path="limpiezas" element={soloAdmin(<AdminLimpiezas />)} />
           <Route path="usuarios" element={soloAdmin(<AdminUsuarios usuarioActual={usuario} />)} />
           <Route path="usuarios/nuevo" element={soloAdmin(<FormularioUsuario />)} />
           <Route path="usuarios/:id/editar" element={soloAdmin(<FormularioUsuario />)} />
@@ -130,6 +147,7 @@ describe('Acceso al panel según el rol', () => {
     expect(screen.getByText('Panel Admin')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Usuarios/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Mensajes/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Limpiezas/ })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: 'Home Admin' })).toBeInTheDocument()
   })
 
@@ -389,12 +407,13 @@ describe('Reservas del panel', () => {
     expect(screen.queryByText('Departamento con vista al mar')).not.toBeInTheDocument()
   })
 
-  it('El detalle muestra al inquilino, la temporada, el total y el seguro', async () => {
+  it('El detalle muestra al inquilino, la temporada, el total, el seguro y la limpieza', async () => {
     obtenerDetalleReserva.mockResolvedValue({
       ...RESERVAS[0], fechaLimitePago: '2026-11-23', ubicacion: 'Ñuñoa, Santiago', temporada: 'Alta',
       multiplicador: 1.5, inquilino: { nombre: 'Pedro Gonzalez', correo: 'inquilino@duoc.cl' },
     })
     obtenerSeguroDeReserva.mockResolvedValue({ nombre: 'Premium', cobertura: 1500000, precio: 21000 })
+    obtenerLimpiezaDeReserva.mockResolvedValue(LIMPIEZAS[0])
     renderizarPanel('/admin/reservas/2')
 
     expect(await screen.findByText('Pedro Gonzalez')).toBeInTheDocument()
@@ -404,6 +423,71 @@ describe('Reservas del panel', () => {
     expect(screen.getByText('Confirmada')).toBeInTheDocument()
     expect(obtenerSeguroDeReserva).toHaveBeenCalledWith('2')
     expect(screen.getByText('Premium · cubre hasta $1.500.000 · $21.000')).toBeInTheDocument()
+    expect(obtenerLimpiezaDeReserva).toHaveBeenCalledWith('2')
+    expect(screen.getByText('Completada')).toBeInTheDocument()
+    expect(screen.getByText(/programada para el 24-12-2026/)).toBeInTheDocument()
+  })
+})
+
+describe('Limpiezas del panel', () => {
+  it('Lista las limpiezas de la más próxima a la más lejana, con su propiedad y reserva', async () => {
+    renderizarPanel('/admin/limpiezas')
+
+    const fila = (await screen.findByText('Departamento con vista al mar')).closest('tr')
+    expect(within(fila).getByRole('link', { name: 'N° 1' })).toHaveAttribute('href', '/admin/reservas/1')
+    expect(within(fila).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(fila).getByText('03-07-2027')).toBeInTheDocument()
+    // Una pendiente se puede iniciar o cancelar; una completada ya no tiene acciones
+    expect(within(fila).getByRole('button', { name: 'Iniciar la limpieza 1' })).toBeInTheDocument()
+    expect(within(fila).getByRole('button', { name: 'Cancelar la limpieza 1' })).toBeInTheDocument()
+    const completada = screen.getByText('Casa familiar en barrio residencial').closest('tr')
+    expect(within(completada).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('Iniciar y completar avanzan el estado en MS-Limpieza y actualizan la fila', async () => {
+    const usuario = userEvent.setup()
+    cambiarEstadoLimpieza
+      .mockResolvedValueOnce({ ...LIMPIEZAS[1], estado: 'EN_PROCESO' })
+      .mockResolvedValueOnce({ ...LIMPIEZAS[1], estado: 'COMPLETADA', fechaRealizada: '2027-07-03' })
+    renderizarPanel('/admin/limpiezas')
+
+    const fila = (await screen.findByText('Departamento con vista al mar')).closest('tr')
+    await usuario.click(within(fila).getByRole('button', { name: 'Iniciar la limpieza 1' }))
+    expect(cambiarEstadoLimpieza).toHaveBeenCalledWith(1, 'EN_PROCESO')
+    expect(await within(fila).findByText('En proceso')).toBeInTheDocument()
+
+    await usuario.click(within(fila).getByRole('button', { name: 'Completar la limpieza 1' }))
+    expect(cambiarEstadoLimpieza).toHaveBeenLastCalledWith(1, 'COMPLETADA')
+    expect(await within(fila).findByText('Completada')).toBeInTheDocument()
+    expect(within(fila).getAllByText('03-07-2027')).toHaveLength(2) // programada y realizada
+    expect(within(fila).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('Filtra por estado', async () => {
+    const usuario = userEvent.setup()
+    renderizarPanel('/admin/limpiezas')
+
+    await screen.findByText('Departamento con vista al mar')
+    await usuario.selectOptions(screen.getByLabelText('Estado'), 'Completada')
+
+    expect(screen.getByText(/^1 de 2 limpiezas/)).toBeInTheDocument()
+    expect(screen.queryByText('Departamento con vista al mar')).not.toBeInTheDocument()
+  })
+
+  it('Si MS-Limpieza rechaza el cambio, muestra su mensaje', async () => {
+    const usuario = userEvent.setup()
+    cambiarEstadoLimpieza.mockRejectedValue({ response: { data: { mensaje: 'Transición inválida' } } })
+    renderizarPanel('/admin/limpiezas')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Cancelar la limpieza 1' }))
+
+    expect(await screen.findByText('Transición inválida')).toBeInTheDocument()
+  })
+
+  it('El anfitrión no puede entrar a limpiezas', () => {
+    renderizarPanel('/admin/limpiezas', ANFITRION)
+    expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument()
+    expect(listarLimpiezas).not.toHaveBeenCalled()
   })
 })
 
