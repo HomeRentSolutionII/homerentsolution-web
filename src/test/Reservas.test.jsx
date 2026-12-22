@@ -98,13 +98,17 @@ describe('Página Mis reservas', () => {
     expect(listarReservas).not.toHaveBeenCalled()
   })
 
-  it('El inquilino ve sus reservas realizadas, con el nombre de la propiedad y el estado', async () => {
+  it('El inquilino ve sus reservas realizadas, con el nombre de la propiedad, el estado y el total con su seguro', async () => {
     renderizar({ usuario: INQUILINO })
 
     const historial = await screen.findByText('Casa familiar en barrio residencial')
     const fila = historial.closest('tr')
     expect(within(fila).getByText('Confirmada')).toBeInTheDocument()
-    expect(within(fila).getByText('$414.000')).toBeInTheDocument()
+    expect(within(fila).getByText('$435.000')).toBeInTheDocument() // $414.000 de estadía + $21.000 de seguro
+    expect(within(fila).getByText('incluye seguro $21.000')).toBeInTheDocument()
+    // El seguro va a la izquierda del pago
+    const encabezados = screen.getAllByRole('columnheader').map((celda) => celda.textContent)
+    expect(encabezados.indexOf('Seguro')).toBe(encabezados.indexOf('Pago') - 1)
   })
 
   it('Una reserva pendiente se puede pagar por su total y una confirmada aparece pagada', async () => {
@@ -168,6 +172,18 @@ describe('Página Mis reservas', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByText('Básico')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Agregar seguro a la reserva N° 1' })).not.toBeInTheDocument()
+    // El seguro se suma al total y al botón Pagar: $108.800 + $6.000
+    expect(screen.getByRole('button', { name: 'Pagar $114.800 por la reserva N° 1' })).toBeInTheDocument()
+    expect(screen.getByText('incluye seguro $6.000')).toBeInTheDocument()
+  })
+
+  it('Una reserva ya pagada no ofrece agregar seguro', async () => {
+    listarMisSeguros.mockResolvedValue([])
+    renderizar({ usuario: INQUILINO })
+
+    const confirmada = (await screen.findByText('Casa familiar en barrio residencial')).closest('tr')
+    expect(within(confirmada).queryByRole('button', { name: /^Agregar seguro/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar seguro a la reserva N° 1' })).toBeInTheDocument()
   })
 
   it('Si MS-Seguros rechaza la contratación, muestra el motivo en el diálogo', async () => {

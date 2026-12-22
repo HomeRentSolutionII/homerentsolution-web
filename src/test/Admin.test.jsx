@@ -61,12 +61,12 @@ const LIMPIEZAS = [
   { id: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-07-03', fechaRealizada: '', estado: 'PENDIENTE', observaciones: '' },
 ]
 
-// Pagos de MS-Pagos: la reserva 2 se pagó con Webpay y la 1 sigue pendiente
+// Pagos de MS-Pagos: la reserva 2 se pagó con Webpay (estadía más seguro) y la 1 sigue pendiente
 const PAGOS = [
-  { id: 2, idReserva: 2, idPropiedad: 2, idInquilino: 1, estado: 'PAGADO', montoTotal: 414000, montoPagado: 414000,
-    montoReembolso: 0, fechaPago: '2026-11-21', codigoAutorizacion: '1213', ultimosDigitos: '6623' },
-  { id: 1, idReserva: 1, idPropiedad: 1, idInquilino: 1, estado: 'PENDIENTE', montoTotal: 108800, montoPagado: 0,
-    montoReembolso: 0, fechaPago: '', codigoAutorizacion: '', ultimosDigitos: '' },
+  { id: 2, idReserva: 2, idPropiedad: 2, idInquilino: 1, estado: 'PAGADO', montoTotal: 435000, montoSeguro: 21000,
+    montoPagado: 435000, montoReembolso: 0, fechaPago: '2026-11-21', codigoAutorizacion: '1213', ultimosDigitos: '6623' },
+  { id: 1, idReserva: 1, idPropiedad: 1, idInquilino: 1, estado: 'PENDIENTE', montoTotal: 108800, montoSeguro: 0,
+    montoPagado: 0, montoReembolso: 0, fechaPago: '', codigoAutorizacion: '', ultimosDigitos: '' },
 ]
 
 beforeEach(() => {
@@ -462,9 +462,12 @@ describe('Pagos del panel', () => {
     expect(within(pagado).getByText('•••• 6623')).toBeInTheDocument()
     expect(within(pagado).getByText('1213')).toBeInTheDocument()
     expect(within(pagado).getByText('21-11-2026')).toBeInTheDocument()
+    expect(within(pagado).getByText('$435.000')).toBeInTheDocument()
+    expect(within(pagado).getByText('incluye seguro $21.000')).toBeInTheDocument()
     const pendiente = screen.getByText('Departamento con vista al mar').closest('tr')
     expect(within(pendiente).getByText('Pendiente')).toBeInTheDocument()
-    expect(screen.getByText('2 de 2 pagos. Recaudado: $414.000.')).toBeInTheDocument()
+    expect(within(pendiente).queryByText(/incluye seguro/)).not.toBeInTheDocument()
+    expect(screen.getByText('2 de 2 pagos. Recaudado: $435.000.')).toBeInTheDocument()
   })
 
   it('Filtra por estado', async () => {

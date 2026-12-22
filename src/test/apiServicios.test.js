@@ -188,13 +188,13 @@ describe('MS-Pagos', () => {
   it('Traduce el pago de una reserva y devuelve null si no tiene', async () => {
     simularGateway((config) => ({
       data: config.url.endsWith('/2')
-        ? [{ idPago: 4, idReserva: 2, estadoPago: 'PAGADO', montoTotal: 414000.0, montoPagado: 414000.0,
+        ? [{ idPago: 4, idReserva: 2, estadoPago: 'PAGADO', montoTotal: 435000.0, montoSeguro: 21000.0, montoPagado: 435000.0,
           montoReembolso: 0, fechaPago: '2026-12-22T17:12:00', codigoAutorizacion: '1213', ultimosDigitosTarjeta: '6623' }]
         : [],
     }))
 
     expect(await obtenerPagoDeReserva(2)).toMatchObject({
-      id: 4, estado: 'PAGADO', montoPagado: 414000, fechaPago: '2026-12-22', ultimosDigitos: '6623',
+      id: 4, estado: 'PAGADO', montoTotal: 435000, montoSeguro: 21000, montoPagado: 435000, fechaPago: '2026-12-22', ultimosDigitos: '6623',
     })
     expect(await obtenerPagoDeReserva(3)).toBeNull()
     expect(peticiones.map((peticion) => peticion.url)).toEqual(['/api/v1/pagos/reserva/2', '/api/v1/pagos/reserva/3'])
