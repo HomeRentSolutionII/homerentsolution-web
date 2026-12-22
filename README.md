@@ -4,7 +4,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/React_Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-133_pruebas-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-147_pruebas-6E9F18?logo=vitest&logoColor=white)
 
 Aplicación web para arrendar casas, departamentos y cabañas por temporada en Chile. Es una SPA en **React** que consume un backend de **11 microservicios en Spring Boot** a través de un **API Gateway con autenticación JWT**.
 
@@ -24,10 +24,11 @@ Aplicación web para arrendar casas, departamentos y cabañas por temporada en C
 - Catálogo de propiedades con filtros por ubicación, tipo y precio, y detalle de cada una.
 - Reservas con fechas y total por temporada, calculado por MS-Precios antes de confirmar.
 - Reseñas con estrellas en el detalle de cada propiedad: cualquiera puede leerlas y solo las publica un inquilino que arrendó la propiedad.
-- Seguro de estadía en Mis reservas: el inquilino elige el plan Básico o Premium y el precio se calcula según las noches.
+- Seguro de estadía en Mis reservas: antes de pagar, el inquilino elige el plan Básico o Premium; el precio se calcula según las noches y se suma al pago.
+- Pago de reservas con **Webpay Plus** (ambiente de prueba de Transbank): el inquilino paga la estadía y su seguro desde Mis reservas, y la reserva se confirma sola. Tarjeta de prueba: VISA 4051 8856 0044 6623, CVV 123; en el banco de prueba, RUT 11.111.111-1 y clave 123.
 - Registro e inicio de sesión con **JWT**: el token de acceso dura 15 minutos y se renueva solo con el de renovación (7 días).
 - Pantallas y botones según el rol: visitante, inquilino, anfitrión o administrador.
-- Panel de administración: propiedades, reservas, limpiezas (se agendan solas al crear una reserva), usuarios y mensajes de contacto.
+- Panel de administración: propiedades, reservas, limpiezas (se agendan solas al crear una reserva), pagos, usuarios y mensajes de contacto.
 - Formularios validados (RUN chileno, correo, contraseña, fechas) y diseño responsivo con React Bootstrap.
 
 ## Arquitectura
@@ -95,7 +96,7 @@ Para apuntar a otro Gateway, copia `.env.example` como `.env.local` y cambia `VI
 
 ## Pruebas
 
-**133 pruebas** en 14 archivos, con **87,2 % de cobertura de líneas**. El backend se simula con `vi.mock`, así que las pruebas no necesitan los microservicios encendidos. Cubren el catálogo y sus filtros, el panel de reserva, las reseñas, los seguros, las limpiezas, los formularios, la navegación por rol, el panel de administración, y la sesión y renovación del token.
+**147 pruebas** en 15 archivos, con **87,6 % de cobertura de líneas**. El backend se simula con `vi.mock`, así que las pruebas no necesitan los microservicios encendidos. Cubren el catálogo y sus filtros, el panel de reserva, las reseñas, los seguros, los pagos con Webpay, las limpiezas, los formularios, la navegación por rol, el panel de administración, y la sesión y renovación del token.
 
 ## Estructura
 
