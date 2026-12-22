@@ -3,26 +3,46 @@ import { Alert, Table } from 'react-bootstrap'
 import { mensajeDeError } from '../api/cliente'
 import { listarPropiedades } from '../api/propiedades'
 import { listarReservas } from '../api/reservas'
+import { listarMisSeguros, listarPlanesSeguro } from '../api/seguros'
 import { calcularNoches, formatearFecha, formatearPrecio } from '../utils/formato'
 import EstadoCarga from './EstadoCarga'
 import EtiquetaEstado from './EtiquetaEstado'
+import SeguroReserva from './SeguroReserva'
 
 // Reservas que el inquilino ya confirmó, guardadas en MS-Reservas.
 // El Gateway le entrega a MS-Reservas el correo del token, así cada inquilino recibe solo las suyas.
 // Se vuelve a cargar cada vez que cambia la prop "actualizacion" (al confirmar reservas nuevas).
+// Los seguros vienen de MS-Seguros: si ese servicio no responde, la tabla se muestra igual, sin seguros.
 function HistorialReservas({ actualizacion }) {
-  const [datos, setDatos] = useState({ cargando: true, error: '', reservas: [], propiedades: {} })
+  const [datos, setDatos] = useState({
+    cargando: true, error: '', reservas: [], propiedades: {}, seguros: {}, planes: [],
+  })
 
   useEffect(() => {
-    Promise.all([listarReservas(), listarPropiedades()])
-      .then(([reservas, propiedades]) => {
-        const porId = Object.fromEntries(propiedades.map((propiedad) => [propiedad.id, propiedad]))
-        setDatos({ cargando: false, error: '', reservas, propiedades: porId })
+    Promise.all([
+      listarReservas(),
+      listarPropiedades(),
+      listarMisSeguros().catch(() => []),
+      listarPlanesSeguro().catch(() => []),
+    ])
+      .then(([reservas, propiedades, seguros, planes]) => {
+        setDatos({
+          cargando: false,
+          error: '',
+          reservas,
+          propiedades: Object.fromEntries(propiedades.map((propiedad) => [propiedad.id, propiedad])),
+          seguros: Object.fromEntries(seguros.map((seguro) => [seguro.idReserva, seguro])),
+          planes,
+        })
       })
       .catch((error) => {
-        setDatos({ cargando: false, error: mensajeDeError(error), reservas: [], propiedades: {} })
+        setDatos({ cargando: false, error: mensajeDeError(error), reservas: [], propiedades: {}, seguros: {}, planes: [] })
       })
   }, [actualizacion])
+
+  function agregarSeguro(seguro) {
+    setDatos((anteriores) => ({ ...anteriores, seguros: { ...anteriores.seguros, [seguro.idReserva]: seguro } }))
+  }
 
   return (
     <EstadoCarga cargando={datos.cargando} error={datos.error}>
@@ -38,6 +58,7 @@ function HistorialReservas({ actualizacion }) {
               <th className="text-center">Noches</th>
               <th className="text-end">Total</th>
               <th className="text-center">Estado</th>
+              <th>Seguro</th>
             </tr>
           </thead>
           <tbody>
@@ -51,6 +72,14 @@ function HistorialReservas({ actualizacion }) {
                 <td className="text-center">{calcularNoches(reserva.llegada, reserva.salida)}</td>
                 <td className="text-end fw-bold">{formatearPrecio(reserva.montoTotal)}</td>
                 <td className="text-center"><EtiquetaEstado estado={reserva.estado} /></td>
+                <td>
+                  <SeguroReserva
+                    reserva={reserva}
+                    seguro={datos.seguros[reserva.id]}
+                    planes={datos.planes}
+                    onContratado={agregarSeguro}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
