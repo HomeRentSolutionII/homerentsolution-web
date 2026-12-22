@@ -19,6 +19,7 @@ import AdminInicio from './pages/admin/AdminInicio'
 import AdminLayout from './pages/admin/AdminLayout'
 import AdminLimpiezas from './pages/admin/AdminLimpiezas'
 import AdminMensajes from './pages/admin/AdminMensajes'
+import AdminPagos from './pages/admin/AdminPagos'
 import AdminPropiedades from './pages/admin/AdminPropiedades'
 import AdminReservas from './pages/admin/AdminReservas'
 import AdminUsuarios from './pages/admin/AdminUsuarios'
@@ -33,6 +34,7 @@ import Inicio from './pages/Inicio'
 import Login from './pages/Login'
 import NoEncontrada from './pages/NoEncontrada'
 import Nosotros from './pages/Nosotros'
+import PagoResultado from './pages/PagoResultado'
 import Propiedades from './pages/Propiedades'
 import Registro from './pages/Registro'
 import Reservas from './pages/Reservas'
@@ -137,6 +139,7 @@ function App() {
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:id" element={<DetalleBlog />} />
           <Route path="/contacto" element={<Contacto />} />
+          <Route path="/pago/resultado" element={<PagoResultado />} />
 
           {/* ===== Panel: rutas anidadas dentro de AdminLayout =====
               Entran el administrador y el anfitrión. El anfitrión solo ve propiedades y reservas;
@@ -149,6 +152,7 @@ function App() {
             <Route path="reservas" element={<AdminReservas />} />
             <Route path="reservas/:id" element={<DetalleReserva />} />
             <Route path="limpiezas" element={soloAdmin(<AdminLimpiezas />)} />
+            <Route path="pagos" element={soloAdmin(<AdminPagos />)} />
             <Route path="usuarios" element={soloAdmin(<AdminUsuarios usuarioActual={usuario} />)} />
             <Route path="usuarios/nuevo" element={soloAdmin(<FormularioUsuario key="nuevo" />)} />
             <Route path="usuarios/:id/editar" element={soloAdmin(<FormularioUsuario key="editar" />)} />
