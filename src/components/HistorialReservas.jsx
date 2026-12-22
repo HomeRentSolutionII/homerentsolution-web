@@ -7,12 +7,14 @@ import { listarMisSeguros, listarPlanesSeguro } from '../api/seguros'
 import { calcularNoches, formatearFecha, formatearPrecio } from '../utils/formato'
 import EstadoCarga from './EstadoCarga'
 import EtiquetaEstado from './EtiquetaEstado'
+import PagoReserva from './PagoReserva'
 import SeguroReserva from './SeguroReserva'
 
 // Reservas que el inquilino ya confirmó, guardadas en MS-Reservas.
 // El Gateway le entrega a MS-Reservas el correo del token, así cada inquilino recibe solo las suyas.
 // Se vuelve a cargar cada vez que cambia la prop "actualizacion" (al confirmar reservas nuevas).
 // Los seguros vienen de MS-Seguros: si ese servicio no responde, la tabla se muestra igual, sin seguros.
+// Una reserva pendiente se paga con Webpay desde la columna "Pago".
 function HistorialReservas({ actualizacion }) {
   const [datos, setDatos] = useState({
     cargando: true, error: '', reservas: [], propiedades: {}, seguros: {}, planes: [],
@@ -58,6 +60,7 @@ function HistorialReservas({ actualizacion }) {
               <th className="text-center">Noches</th>
               <th className="text-end">Total</th>
               <th className="text-center">Estado</th>
+              <th>Pago</th>
               <th>Seguro</th>
             </tr>
           </thead>
@@ -72,6 +75,7 @@ function HistorialReservas({ actualizacion }) {
                 <td className="text-center">{calcularNoches(reserva.llegada, reserva.salida)}</td>
                 <td className="text-end fw-bold">{formatearPrecio(reserva.montoTotal)}</td>
                 <td className="text-center"><EtiquetaEstado estado={reserva.estado} /></td>
+                <td><PagoReserva reserva={reserva} /></td>
                 <td>
                   <SeguroReserva
                     reserva={reserva}
