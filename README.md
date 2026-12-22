@@ -4,7 +4,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/React_Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-121_pruebas-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-133_pruebas-6E9F18?logo=vitest&logoColor=white)
 
 Aplicación web para arrendar casas, departamentos y cabañas por temporada en Chile. Es una SPA en **React** que consume un backend de **11 microservicios en Spring Boot** a través de un **API Gateway con autenticación JWT**.
 
@@ -26,7 +26,7 @@ Aplicación web para arrendar casas, departamentos y cabañas por temporada en C
 - Reseñas con estrellas en el detalle de cada propiedad: cualquiera puede leerlas y solo las publica un inquilino que arrendó la propiedad.
 - Registro e inicio de sesión con **JWT**: el token de acceso dura 15 minutos y se renueva solo con el de renovación (7 días).
 - Pantallas y botones según el rol: visitante, inquilino, anfitrión o administrador.
-- Panel de administración: propiedades, reservas, usuarios y mensajes de contacto.
+- Panel de administración: propiedades, reservas, limpiezas (se agendan solas al crear una reserva), usuarios y mensajes de contacto.
 - Formularios validados (RUN chileno, correo, contraseña, fechas) y diseño responsivo con React Bootstrap.
 
 ## Arquitectura
@@ -94,7 +94,7 @@ Para apuntar a otro Gateway, copia `.env.example` como `.env.local` y cambia `VI
 
 ## Pruebas
 
-**121 pruebas** en 14 archivos, con **87,6 % de cobertura de líneas**. El backend se simula con `vi.mock`, así que las pruebas no necesitan los microservicios encendidos. Cubren el catálogo y sus filtros, el panel de reserva, las reseñas, los formularios, la navegación por rol, el panel de administración, y la sesión y renovación del token.
+**133 pruebas** en 14 archivos, con **87,2 % de cobertura de líneas**. El backend se simula con `vi.mock`, así que las pruebas no necesitan los microservicios encendidos. Cubren el catálogo y sus filtros, el panel de reserva, las reseñas, los seguros, las limpiezas, los formularios, la navegación por rol, el panel de administración, y la sesión y renovación del token.
 
 ## Estructura
 
