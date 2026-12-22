@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listarPropiedades } from '../api/propiedades'
 import { crearReserva, listarReservas } from '../api/reservas'
+import { contratarSeguro, listarMisSeguros, listarPlanesSeguro } from '../api/seguros'
 import Reservas from '../pages/Reservas'
 import { INQUILINO, PROPIEDADES, RESERVAS } from './datosPrueba'
 
@@ -14,6 +15,19 @@ vi.mock('../api/reservas', async (importOriginal) => ({
   listarReservas: vi.fn(),
 }))
 vi.mock('../api/propiedades')
+
+// MS-Seguros simulado: la reserva 2 ya tiene un seguro Premium y la 1 no tiene
+vi.mock('../api/seguros', async (importOriginal) => ({
+  ...(await importOriginal()), // se mantiene NOMBRES_PLAN
+  listarMisSeguros: vi.fn(),
+  listarPlanesSeguro: vi.fn(),
+  contratarSeguro: vi.fn(),
+}))
+const PLANES = [
+  { tipo: 'basico', nombre: 'Básico', cobertura: 500000, precioNoche: 3000 },
+  { tipo: 'premium', nombre: 'Premium', cobertura: 1500000, precioNoche: 7000 },
+]
+const SEGURO_RESERVA_2 = { id: 5, idReserva: 2, tipo: 'premium', nombre: 'Premium', cobertura: 1500000, noches: 3, precio: 21000 }
 
 // Estadías del carrito, con el precio que calculó MS-Precios
 const carrito = [
@@ -38,6 +52,8 @@ describe('Página Mis reservas', () => {
     listarReservas.mockResolvedValue(RESERVAS)
     listarPropiedades.mockResolvedValue(PROPIEDADES)
     crearReserva.mockResolvedValue({ id: 10, estado: 'PENDIENTE' })
+    listarMisSeguros.mockResolvedValue([SEGURO_RESERVA_2])
+    listarPlanesSeguro.mockResolvedValue(PLANES)
   })
 
   it('Sin estadías muestra un aviso en lugar de la tabla', () => {
@@ -81,6 +97,48 @@ describe('Página Mis reservas', () => {
     const fila = historial.closest('tr')
     expect(within(fila).getByText('Confirmada')).toBeInTheDocument()
     expect(within(fila).getByText('$414.000')).toBeInTheDocument()
+  })
+
+  it('Muestra el seguro contratado y ofrece agregar uno a las reservas que no tienen', async () => {
+    renderizar({ usuario: INQUILINO })
+
+    const conSeguro = (await screen.findByText('Casa familiar en barrio residencial')).closest('tr')
+    expect(within(conSeguro).getByText('Premium')).toBeInTheDocument()
+    expect(within(conSeguro).getByText('Cubre hasta $1.500.000')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar seguro a la reserva N° 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar seguro a la reserva N° 2' })).not.toBeInTheDocument()
+  })
+
+  it('Contratar un seguro muestra el total por noches, lo envía a MS-Seguros y lo deja en la reserva', async () => {
+    const usuario = userEvent.setup()
+    contratarSeguro.mockResolvedValue({ id: 6, idReserva: 1, tipo: 'basico', nombre: 'Básico', cobertura: 500000, noches: 2, precio: 6000 })
+    renderizar({ usuario: INQUILINO })
+
+    await usuario.click(await screen.findByRole('button', { name: 'Agregar seguro a la reserva N° 1' }))
+    const dialogo = screen.getByRole('dialog')
+    expect(within(dialogo).getByRole('button', { name: 'Contratar seguro' })).toBeDisabled()
+
+    await usuario.click(within(dialogo).getByLabelText(/^Básico/))
+    expect(within(dialogo).getByText('Total del seguro: $6.000')).toBeInTheDocument() // 2 noches × $3.000
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Contratar seguro' }))
+
+    expect(contratarSeguro).toHaveBeenCalledWith({ idReserva: 1, tipo: 'basico' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Básico')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar seguro a la reserva N° 1' })).not.toBeInTheDocument()
+  })
+
+  it('Si MS-Seguros rechaza la contratación, muestra el motivo en el diálogo', async () => {
+    const usuario = userEvent.setup()
+    contratarSeguro.mockRejectedValue({ response: { data: { mensaje: 'Esta reserva ya tiene un seguro' } } })
+    renderizar({ usuario: INQUILINO })
+
+    await usuario.click(await screen.findByRole('button', { name: 'Agregar seguro a la reserva N° 1' }))
+    const dialogo = screen.getByRole('dialog')
+    await usuario.click(within(dialogo).getByLabelText(/^Premium/))
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Contratar seguro' }))
+
+    expect(await within(dialogo).findByText('Esta reserva ya tiene un seguro')).toBeInTheDocument()
   })
 
   it('Al confirmar crea una reserva por estadía en MS-Reservas y avisa a App cuáles salieron', async () => {

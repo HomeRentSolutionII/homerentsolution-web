@@ -7,6 +7,7 @@ import cliente from '../api/cliente'
 import { calcularPrecio } from '../api/precios'
 import { crearPropiedad, desdeBackend, listarPropiedades, obtenerPropiedad } from '../api/propiedades'
 import { crearReserva, listarReservas } from '../api/reservas'
+import { contratarSeguro, obtenerSeguroDeReserva } from '../api/seguros'
 import { crearUsuario } from '../api/usuarios'
 
 const adaptadorOriginal = cliente.defaults.adapter
@@ -104,6 +105,26 @@ describe('MS-Precios y MS-Reservas', () => {
       ],
     }))
     expect((await listarReservas()).map((reserva) => reserva.id)).toEqual([2, 1])
+  })
+})
+
+describe('MS-Seguros', () => {
+  it('Contrata un seguro enviando solo el plan y la reserva (el precio lo calcula el backend)', async () => {
+    simularGateway(() => ({
+      status: 201,
+      data: { idSeguro: 7, tipo: 'premium', cobertura: 1500000.0, noches: 5, precio: 35000.0, idReserva: 1 },
+    }))
+
+    const seguro = await contratarSeguro({ idReserva: 1, tipo: 'premium' })
+
+    expect(peticiones[0]).toMatchObject({ metodo: 'POST', url: '/api/v1/seguros', datos: { idReserva: 1, tipo: 'premium' } })
+    expect(seguro).toEqual({ id: 7, idReserva: 1, tipo: 'premium', nombre: 'Premium', cobertura: 1500000, noches: 5, precio: 35000 })
+  })
+
+  it('Devuelve null si la reserva no tiene seguro', async () => {
+    simularGateway(() => ({ data: [] }))
+    expect(await obtenerSeguroDeReserva(3)).toBeNull()
+    expect(peticiones[0].url).toBe('/api/v1/seguros/reserva/3')
   })
 })
 

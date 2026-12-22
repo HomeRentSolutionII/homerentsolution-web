@@ -13,6 +13,7 @@ import {
   obtenerPropiedad,
 } from '../api/propiedades'
 import { listarReservas, obtenerDetalleReserva } from '../api/reservas'
+import { obtenerSeguroDeReserva } from '../api/seguros'
 import { actualizarUsuario, crearUsuario, eliminarUsuario, listarUsuarios, obtenerUsuario } from '../api/usuarios'
 import RutaProtegida from '../components/RutaProtegida'
 import AdminInicio from '../pages/admin/AdminInicio'
@@ -32,6 +33,7 @@ vi.mock('../api/propiedades')
 vi.mock('../api/usuarios')
 vi.mock('../api/contacto')
 vi.mock('../api/anfitriones')
+vi.mock('../api/seguros')
 vi.mock('../api/reservas', async (importOriginal) => ({
   ...(await importOriginal()), // se mantiene ESTADOS_RESERVA
   listarReservas: vi.fn(),
@@ -387,11 +389,12 @@ describe('Reservas del panel', () => {
     expect(screen.queryByText('Departamento con vista al mar')).not.toBeInTheDocument()
   })
 
-  it('El detalle muestra al inquilino, la temporada y el total', async () => {
+  it('El detalle muestra al inquilino, la temporada, el total y el seguro', async () => {
     obtenerDetalleReserva.mockResolvedValue({
       ...RESERVAS[0], fechaLimitePago: '2026-11-23', ubicacion: 'Ñuñoa, Santiago', temporada: 'Alta',
       multiplicador: 1.5, inquilino: { nombre: 'Pedro Gonzalez', correo: 'inquilino@duoc.cl' },
     })
+    obtenerSeguroDeReserva.mockResolvedValue({ nombre: 'Premium', cobertura: 1500000, precio: 21000 })
     renderizarPanel('/admin/reservas/2')
 
     expect(await screen.findByText('Pedro Gonzalez')).toBeInTheDocument()
@@ -399,6 +402,8 @@ describe('Reservas del panel', () => {
     expect(screen.getByText('Alta (×1.5)')).toBeInTheDocument()
     expect(screen.getByText('$414.000')).toBeInTheDocument()
     expect(screen.getByText('Confirmada')).toBeInTheDocument()
+    expect(obtenerSeguroDeReserva).toHaveBeenCalledWith('2')
+    expect(screen.getByText('Premium · cubre hasta $1.500.000 · $21.000')).toBeInTheDocument()
   })
 })
 
