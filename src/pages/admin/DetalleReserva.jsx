@@ -4,32 +4,36 @@ import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/cliente'
 import { obtenerPropiedad } from '../../api/propiedades'
 import { obtenerDetalleReserva } from '../../api/reservas'
+import { obtenerSeguroDeReserva } from '../../api/seguros'
 import EstadoCarga from '../../components/EstadoCarga'
 import EtiquetaEstado from '../../components/EtiquetaEstado'
 import { calcularNoches, formatearFecha, formatearPrecio } from '../../utils/formato'
 
 // Detalle de una reserva: MS-Reservas la entrega junto con los datos del inquilino
-// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades.
+// y de la temporada; el nombre de la propiedad se pide a MS-Propiedades y el seguro a MS-Seguros.
 function DetalleReserva() {
   const { id } = useParams()
-  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, error: '' })
+  const [carga, setCarga] = useState({ id: null, reserva: null, propiedad: null, seguro: null, error: '' })
 
   useEffect(() => {
     let vigente = true
     obtenerDetalleReserva(id)
       .then(async (reserva) => {
-        const propiedad = await obtenerPropiedad(reserva.idPropiedad)
-        if (vigente) setCarga({ id, reserva, propiedad, error: '' })
+        const [propiedad, seguro] = await Promise.all([
+          obtenerPropiedad(reserva.idPropiedad),
+          obtenerSeguroDeReserva(id).catch(() => undefined), // undefined: MS-Seguros no respondió
+        ])
+        if (vigente) setCarga({ id, reserva, propiedad, seguro, error: '' })
       })
       .catch((error) => {
-        if (vigente) setCarga({ id, reserva: null, propiedad: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
+        if (vigente) setCarga({ id, reserva: null, propiedad: null, seguro: null, error: mensajeDeError(error, 'No se encontró la reserva.') })
       })
     return () => {
       vigente = false
     }
   }, [id])
 
-  const { reserva, propiedad } = carga
+  const { reserva, propiedad, seguro } = carga
 
   return (
     <section>
@@ -66,6 +70,12 @@ function DetalleReserva() {
                       <li className="mb-2"><strong>Temporada:</strong> {reserva.temporada} (×{reserva.multiplicador})</li>
                     )}
                     <li className="mb-2"><strong>Total:</strong> {formatearPrecio(reserva.montoTotal)}</li>
+                    <li className="mb-2">
+                      <strong>Seguro:</strong>{' '}
+                      {seguro === undefined && 'No disponible'}
+                      {seguro === null && 'Sin seguro'}
+                      {seguro && `${seguro.nombre} · cubre hasta ${formatearPrecio(seguro.cobertura)} · ${formatearPrecio(seguro.precio)}`}
+                    </li>
                     <li><strong>Plazo para pagar:</strong> {formatearFecha(reserva.fechaLimitePago)}</li>
                   </ul>
                 </Card.Body>
