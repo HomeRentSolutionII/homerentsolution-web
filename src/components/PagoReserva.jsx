@@ -8,9 +8,10 @@ import { formatearPrecio } from '../utils/formato'
 const ESTADOS_PAGADOS = ['CONFIRMADA', 'FINALIZADA']
 
 // Columna "Pago" de Mis reservas: una reserva pendiente se paga con Webpay.
-// MS-Pagos crea la transacción por el total de la reserva y el navegador va al formulario de Transbank;
-// al terminar, Transbank lo devuelve a /pago/resultado.
-function PagoReserva({ reserva }) {
+// MS-Pagos crea la transacción por la estadía más el seguro (si tiene) y el navegador va al formulario
+// de Transbank; al terminar, Transbank lo devuelve a /pago/resultado.
+// "monto" es lo que se muestra en el botón: el mismo total que calcula MS-Pagos.
+function PagoReserva({ reserva, monto = reserva.montoTotal }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
 
@@ -35,8 +36,8 @@ function PagoReserva({ reserva }) {
   return (
     <>
       <Button size="sm" variant="success" className="text-nowrap" disabled={enviando} onClick={pagar}
-        aria-label={`Pagar ${formatearPrecio(reserva.montoTotal)} por la reserva N° ${reserva.id}`}>
-        {enviando ? 'Abriendo Webpay…' : `Pagar ${formatearPrecio(reserva.montoTotal)}`}
+        aria-label={`Pagar ${formatearPrecio(monto)} por la reserva N° ${reserva.id}`}>
+        {enviando ? 'Abriendo Webpay…' : `Pagar ${formatearPrecio(monto)}`}
       </Button>
       {error && <Alert variant="danger" className="small py-1 px-2 mt-2 mb-0">{error}</Alert>}
     </>

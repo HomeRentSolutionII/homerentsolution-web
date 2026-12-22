@@ -4,8 +4,8 @@ import { mensajeDeError } from '../api/cliente'
 import { contratarSeguro } from '../api/seguros'
 import { calcularNoches, formatearPrecio } from '../utils/formato'
 
-// Solo se aseguran reservas vigentes (MS-Seguros aplica la misma regla)
-const ESTADOS_ASEGURABLES = ['PENDIENTE', 'CONFIRMADA']
+// Solo se aseguran reservas pendientes: el seguro se paga junto con la reserva (MS-Seguros aplica la misma regla)
+const ESTADOS_ASEGURABLES = ['PENDIENTE']
 
 // Columna "Seguro" de Mis reservas: muestra el seguro contratado o permite agregar uno.
 // El precio que se muestra es el mismo que calcula MS-Seguros: noches × precio por noche del plan.

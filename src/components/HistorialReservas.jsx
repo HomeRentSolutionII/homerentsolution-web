@@ -14,7 +14,7 @@ import SeguroReserva from './SeguroReserva'
 // El Gateway le entrega a MS-Reservas el correo del token, así cada inquilino recibe solo las suyas.
 // Se vuelve a cargar cada vez que cambia la prop "actualizacion" (al confirmar reservas nuevas).
 // Los seguros vienen de MS-Seguros: si ese servicio no responde, la tabla se muestra igual, sin seguros.
-// Una reserva pendiente se paga con Webpay desde la columna "Pago".
+// Una reserva pendiente se paga con Webpay desde la columna "Pago", por la estadía más su seguro.
 function HistorialReservas({ actualizacion }) {
   const [datos, setDatos] = useState({
     cargando: true, error: '', reservas: [], propiedades: {}, seguros: {}, planes: [],
@@ -60,32 +60,40 @@ function HistorialReservas({ actualizacion }) {
               <th className="text-center">Noches</th>
               <th className="text-end">Total</th>
               <th className="text-center">Estado</th>
-              <th>Pago</th>
               <th>Seguro</th>
+              <th>Pago</th>
             </tr>
           </thead>
           <tbody>
-            {datos.reservas.map((reserva) => (
-              <tr key={reserva.id}>
-                <td>{reserva.id}</td>
-                <td>{datos.propiedades[reserva.idPropiedad]?.nombre || `Propiedad ${reserva.idPropiedad}`}</td>
-                <td className="small text-nowrap">
-                  {formatearFecha(reserva.llegada)}<br />al {formatearFecha(reserva.salida)}
-                </td>
-                <td className="text-center">{calcularNoches(reserva.llegada, reserva.salida)}</td>
-                <td className="text-end fw-bold">{formatearPrecio(reserva.montoTotal)}</td>
-                <td className="text-center"><EtiquetaEstado estado={reserva.estado} /></td>
-                <td><PagoReserva reserva={reserva} /></td>
-                <td>
-                  <SeguroReserva
-                    reserva={reserva}
-                    seguro={datos.seguros[reserva.id]}
-                    planes={datos.planes}
-                    onContratado={agregarSeguro}
-                  />
-                </td>
-              </tr>
-            ))}
+            {datos.reservas.map((reserva) => {
+              const seguro = datos.seguros[reserva.id]
+              // MS-Pagos cobra la estadía más el seguro: aquí se muestra el mismo total
+              const total = reserva.montoTotal + (seguro?.precio || 0)
+              return (
+                <tr key={reserva.id}>
+                  <td>{reserva.id}</td>
+                  <td>{datos.propiedades[reserva.idPropiedad]?.nombre || `Propiedad ${reserva.idPropiedad}`}</td>
+                  <td className="small text-nowrap">
+                    {formatearFecha(reserva.llegada)}<br />al {formatearFecha(reserva.salida)}
+                  </td>
+                  <td className="text-center">{calcularNoches(reserva.llegada, reserva.salida)}</td>
+                  <td className="text-end">
+                    <span className="fw-bold">{formatearPrecio(total)}</span>
+                    {seguro && <><br /><span className="small text-muted text-nowrap">incluye seguro {formatearPrecio(seguro.precio)}</span></>}
+                  </td>
+                  <td className="text-center"><EtiquetaEstado estado={reserva.estado} /></td>
+                  <td>
+                    <SeguroReserva
+                      reserva={reserva}
+                      seguro={seguro}
+                      planes={datos.planes}
+                      onContratado={agregarSeguro}
+                    />
+                  </td>
+                  <td><PagoReserva reserva={reserva} monto={total} /></td>
+                </tr>
+              )
+            })}
           </tbody>
         </Table>
       )}
