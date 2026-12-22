@@ -12,6 +12,7 @@ const OPCIONES = [
   { ruta: '/admin/propiedades/nueva', texto: 'Nueva propiedad', icono: '➕', soloAdmin: true },
   { ruta: '/admin/reservas', texto: 'Reservas', icono: '📅' },
   { ruta: '/admin/limpiezas', texto: 'Limpiezas', icono: '🧹', soloAdmin: true },
+  { ruta: '/admin/pagos', texto: 'Pagos', icono: '💳', soloAdmin: true },
   { ruta: '/admin/usuarios', texto: 'Usuarios', icono: '👥', soloAdmin: true },
   { ruta: '/admin/usuarios/nuevo', texto: 'Nuevo usuario', icono: '➕', soloAdmin: true },
   { ruta: '/admin/mensajes', texto: 'Mensajes', icono: '✉️', soloAdmin: true },
