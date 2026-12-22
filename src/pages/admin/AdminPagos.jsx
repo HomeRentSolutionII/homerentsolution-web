@@ -69,7 +69,10 @@ function AdminPagos() {
                   <td>{pago.id}</td>
                   <td><Link to={`/admin/reservas/${pago.idReserva}`}>N° {pago.idReserva}</Link></td>
                   <td>{datos.propiedades[pago.idPropiedad]?.nombre || `Propiedad ${pago.idPropiedad}`}</td>
-                  <td className="text-end fw-bold">{formatearPrecio(pago.montoTotal)}</td>
+                  <td className="text-end">
+                    <span className="fw-bold">{formatearPrecio(pago.montoTotal)}</span>
+                    {pago.montoSeguro > 0 && <><br /><span className="small text-muted text-nowrap">incluye seguro {formatearPrecio(pago.montoSeguro)}</span></>}
+                  </td>
                   <td className="text-center"><EtiquetaEstado estado={pago.estado} estados={ESTADOS_PAGO} /></td>
                   <td className="text-nowrap">{pago.fechaPago ? formatearFecha(pago.fechaPago) : '—'}</td>
                   <td className="text-nowrap">{pago.ultimosDigitos ? `•••• ${pago.ultimosDigitos}` : '—'}</td>

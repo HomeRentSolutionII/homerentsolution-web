@@ -24,7 +24,8 @@ function desdeBackend(dto) {
     idPropiedad: dto.idPropiedad,
     idInquilino: dto.idInquilino,
     estado: dto.estadoPago,
-    montoTotal: Math.round(Number(dto.montoTotal) || 0),
+    montoTotal: Math.round(Number(dto.montoTotal) || 0), // estadía más seguro
+    montoSeguro: Math.round(Number(dto.montoSeguro) || 0),
     montoPagado: Math.round(Number(dto.montoPagado) || 0),
     montoReembolso: Math.round(Number(dto.montoReembolso) || 0),
     fechaPago: soloFecha(dto.fechaPago),
