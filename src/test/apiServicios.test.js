@@ -2,11 +2,12 @@
 // a la ruta correcta y que los datos se traduzcan bien entre el backend y las páginas.
 // En vez de la red se usa un "Gateway simulado" que responde lo que se le indica.
 import { AxiosError } from 'axios'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import cliente from '../api/cliente'
 import { calcularPrecio } from '../api/precios'
 import { crearPropiedad, desdeBackend, listarPropiedades, obtenerPropiedad } from '../api/propiedades'
 import { cambiarEstadoLimpieza, listarLimpiezas } from '../api/limpiezas'
+import { iniciarPagoWebpay, irAWebpay, obtenerPagoDeReserva } from '../api/pagos'
 import { crearReserva, listarReservas } from '../api/reservas'
 import { contratarSeguro, obtenerSeguroDeReserva } from '../api/seguros'
 import { crearUsuario } from '../api/usuarios'
@@ -158,6 +159,45 @@ describe('MS-Seguros', () => {
     simularGateway(() => ({ data: [] }))
     expect(await obtenerSeguroDeReserva(3)).toBeNull()
     expect(peticiones[0].url).toBe('/api/v1/seguros/reserva/3')
+  })
+})
+
+describe('MS-Pagos', () => {
+  it('Inicia el pago enviando solo la reserva (el monto lo fija MS-Pagos)', async () => {
+    simularGateway(() => ({ data: { url: 'https://webpay/init', token: 'token-123' } }))
+
+    const transaccion = await iniciarPagoWebpay(1)
+
+    expect(peticiones[0]).toEqual({ metodo: 'POST', url: '/api/v1/pagos/webpay', datos: { idReserva: 1 } })
+    expect(transaccion).toEqual({ url: 'https://webpay/init', token: 'token-123' })
+  })
+
+  it('Va a Webpay enviando token_ws por POST, como pide Transbank', () => {
+    const enviar = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
+
+    irAWebpay({ url: 'https://webpay/init', token: 'token-123' })
+
+    const formulario = enviar.mock.contexts[0]
+    expect(formulario.method).toBe('post')
+    expect(formulario.action).toBe('https://webpay/init')
+    expect(formulario.elements.token_ws.value).toBe('token-123')
+    enviar.mockRestore()
+    formulario.remove()
+  })
+
+  it('Traduce el pago de una reserva y devuelve null si no tiene', async () => {
+    simularGateway((config) => ({
+      data: config.url.endsWith('/2')
+        ? [{ idPago: 4, idReserva: 2, estadoPago: 'PAGADO', montoTotal: 414000.0, montoPagado: 414000.0,
+          montoReembolso: 0, fechaPago: '2026-12-22T17:12:00', codigoAutorizacion: '1213', ultimosDigitosTarjeta: '6623' }]
+        : [],
+    }))
+
+    expect(await obtenerPagoDeReserva(2)).toMatchObject({
+      id: 4, estado: 'PAGADO', montoPagado: 414000, fechaPago: '2026-12-22', ultimosDigitos: '6623',
+    })
+    expect(await obtenerPagoDeReserva(3)).toBeNull()
+    expect(peticiones.map((peticion) => peticion.url)).toEqual(['/api/v1/pagos/reserva/2', '/api/v1/pagos/reserva/3'])
   })
 })
 

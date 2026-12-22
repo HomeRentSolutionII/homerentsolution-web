@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listarAnfitriones } from '../api/anfitriones'
 import { eliminarMensaje, listarMensajes } from '../api/contacto'
 import { cambiarEstadoLimpieza, listarLimpiezas, obtenerLimpiezaDeReserva } from '../api/limpiezas'
+import { listarPagos, obtenerPagoDeReserva } from '../api/pagos'
 import {
   actualizarPropiedad,
   cambiarDisponibilidad,
@@ -21,6 +22,7 @@ import AdminInicio from '../pages/admin/AdminInicio'
 import AdminLayout from '../pages/admin/AdminLayout'
 import AdminLimpiezas from '../pages/admin/AdminLimpiezas'
 import AdminMensajes from '../pages/admin/AdminMensajes'
+import AdminPagos from '../pages/admin/AdminPagos'
 import AdminPropiedades from '../pages/admin/AdminPropiedades'
 import AdminReservas from '../pages/admin/AdminReservas'
 import AdminUsuarios from '../pages/admin/AdminUsuarios'
@@ -42,6 +44,11 @@ vi.mock('../api/limpiezas', async (importOriginal) => ({
   obtenerLimpiezaDeReserva: vi.fn(),
   cambiarEstadoLimpieza: vi.fn(),
 }))
+vi.mock('../api/pagos', async (importOriginal) => ({
+  ...(await importOriginal()), // se mantiene ESTADOS_PAGO
+  listarPagos: vi.fn(),
+  obtenerPagoDeReserva: vi.fn(),
+}))
 vi.mock('../api/reservas', async (importOriginal) => ({
   ...(await importOriginal()), // se mantiene ESTADOS_RESERVA
   listarReservas: vi.fn(),
@@ -54,8 +61,18 @@ const LIMPIEZAS = [
   { id: 1, idReserva: 1, idPropiedad: 1, fechaProgramada: '2027-07-03', fechaRealizada: '', estado: 'PENDIENTE', observaciones: '' },
 ]
 
+// Pagos de MS-Pagos: la reserva 2 se pagó con Webpay y la 1 sigue pendiente
+const PAGOS = [
+  { id: 2, idReserva: 2, idPropiedad: 2, idInquilino: 1, estado: 'PAGADO', montoTotal: 414000, montoPagado: 414000,
+    montoReembolso: 0, fechaPago: '2026-11-21', codigoAutorizacion: '1213', ultimosDigitos: '6623' },
+  { id: 1, idReserva: 1, idPropiedad: 1, idInquilino: 1, estado: 'PENDIENTE', montoTotal: 108800, montoPagado: 0,
+    montoReembolso: 0, fechaPago: '', codigoAutorizacion: '', ultimosDigitos: '' },
+]
+
 beforeEach(() => {
   vi.clearAllMocks()
+  listarPagos.mockResolvedValue(PAGOS)
+  obtenerPagoDeReserva.mockResolvedValue(null)
   listarLimpiezas.mockResolvedValue(LIMPIEZAS)
   obtenerLimpiezaDeReserva.mockResolvedValue(null)
   listarPropiedades.mockResolvedValue(PROPIEDADES)
@@ -90,6 +107,7 @@ function renderizarPanel(ruta, usuario = ADMIN) {
           <Route path="reservas" element={<AdminReservas />} />
           <Route path="reservas/:id" element={<DetalleReserva />} />
           <Route path="limpiezas" element={soloAdmin(<AdminLimpiezas />)} />
+          <Route path="pagos" element={soloAdmin(<AdminPagos />)} />
           <Route path="usuarios" element={soloAdmin(<AdminUsuarios usuarioActual={usuario} />)} />
           <Route path="usuarios/nuevo" element={soloAdmin(<FormularioUsuario />)} />
           <Route path="usuarios/:id/editar" element={soloAdmin(<FormularioUsuario />)} />
@@ -148,6 +166,7 @@ describe('Acceso al panel según el rol', () => {
     expect(screen.getByRole('link', { name: /Usuarios/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Mensajes/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Limpiezas/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Pagos/ })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: 'Home Admin' })).toBeInTheDocument()
   })
 
@@ -407,13 +426,14 @@ describe('Reservas del panel', () => {
     expect(screen.queryByText('Departamento con vista al mar')).not.toBeInTheDocument()
   })
 
-  it('El detalle muestra al inquilino, la temporada, el total, el seguro y la limpieza', async () => {
+  it('El detalle muestra al inquilino, la temporada, el total, el seguro, la limpieza y el pago', async () => {
     obtenerDetalleReserva.mockResolvedValue({
       ...RESERVAS[0], fechaLimitePago: '2026-11-23', ubicacion: 'Ñuñoa, Santiago', temporada: 'Alta',
       multiplicador: 1.5, inquilino: { nombre: 'Pedro Gonzalez', correo: 'inquilino@duoc.cl' },
     })
     obtenerSeguroDeReserva.mockResolvedValue({ nombre: 'Premium', cobertura: 1500000, precio: 21000 })
     obtenerLimpiezaDeReserva.mockResolvedValue(LIMPIEZAS[0])
+    obtenerPagoDeReserva.mockResolvedValue(PAGOS[0])
     renderizarPanel('/admin/reservas/2')
 
     expect(await screen.findByText('Pedro Gonzalez')).toBeInTheDocument()
@@ -426,6 +446,42 @@ describe('Reservas del panel', () => {
     expect(obtenerLimpiezaDeReserva).toHaveBeenCalledWith('2')
     expect(screen.getByText('Completada')).toBeInTheDocument()
     expect(screen.getByText(/programada para el 24-12-2026/)).toBeInTheDocument()
+    expect(obtenerPagoDeReserva).toHaveBeenCalledWith('2')
+    expect(screen.getByText('Pagado')).toBeInTheDocument()
+    expect(screen.getByText(/con tarjeta •••• 6623 · autorización 1213/)).toBeInTheDocument()
+  })
+})
+
+describe('Pagos del panel', () => {
+  it('Lista los pagos con su reserva, estado, tarjeta y el total recaudado', async () => {
+    renderizarPanel('/admin/pagos')
+
+    const pagado = (await screen.findByText('Casa familiar en barrio residencial')).closest('tr')
+    expect(within(pagado).getByRole('link', { name: 'N° 2' })).toHaveAttribute('href', '/admin/reservas/2')
+    expect(within(pagado).getByText('Pagado')).toBeInTheDocument()
+    expect(within(pagado).getByText('•••• 6623')).toBeInTheDocument()
+    expect(within(pagado).getByText('1213')).toBeInTheDocument()
+    expect(within(pagado).getByText('21-11-2026')).toBeInTheDocument()
+    const pendiente = screen.getByText('Departamento con vista al mar').closest('tr')
+    expect(within(pendiente).getByText('Pendiente')).toBeInTheDocument()
+    expect(screen.getByText('2 de 2 pagos. Recaudado: $414.000.')).toBeInTheDocument()
+  })
+
+  it('Filtra por estado', async () => {
+    const usuario = userEvent.setup()
+    renderizarPanel('/admin/pagos')
+
+    await screen.findByText('Casa familiar en barrio residencial')
+    await usuario.selectOptions(screen.getByLabelText('Estado'), 'Pendiente')
+
+    expect(screen.getByText(/^1 de 2 pagos/)).toBeInTheDocument()
+    expect(screen.queryByText('Casa familiar en barrio residencial')).not.toBeInTheDocument()
+  })
+
+  it('El anfitrión no puede entrar a pagos', () => {
+    renderizarPanel('/admin/pagos', ANFITRION)
+    expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument()
+    expect(listarPagos).not.toHaveBeenCalled()
   })
 })
 

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { iniciarPagoWebpay, irAWebpay } from '../api/pagos'
 import { listarPropiedades } from '../api/propiedades'
 import { crearReserva, listarReservas } from '../api/reservas'
 import { contratarSeguro, listarMisSeguros, listarPlanesSeguro } from '../api/seguros'
@@ -23,6 +24,13 @@ vi.mock('../api/seguros', async (importOriginal) => ({
   listarPlanesSeguro: vi.fn(),
   contratarSeguro: vi.fn(),
 }))
+// MS-Pagos simulado: en vez de ir a Webpay, se revisa con qué datos se iría
+vi.mock('../api/pagos', async (importOriginal) => ({
+  ...(await importOriginal()), // se mantiene ESTADOS_PAGO
+  iniciarPagoWebpay: vi.fn(),
+  irAWebpay: vi.fn(),
+}))
+
 const PLANES = [
   { tipo: 'basico', nombre: 'Básico', cobertura: 500000, precioNoche: 3000 },
   { tipo: 'premium', nombre: 'Premium', cobertura: 1500000, precioNoche: 7000 },
@@ -97,6 +105,40 @@ describe('Página Mis reservas', () => {
     const fila = historial.closest('tr')
     expect(within(fila).getByText('Confirmada')).toBeInTheDocument()
     expect(within(fila).getByText('$414.000')).toBeInTheDocument()
+  })
+
+  it('Una reserva pendiente se puede pagar por su total y una confirmada aparece pagada', async () => {
+    renderizar({ usuario: INQUILINO })
+
+    const confirmada = (await screen.findByText('Casa familiar en barrio residencial')).closest('tr')
+    expect(within(confirmada).getByText('Pagada')).toBeInTheDocument()
+    expect(within(confirmada).queryByRole('button', { name: /^Pagar/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pagar $108.800 por la reserva N° 1' })).toHaveTextContent('Pagar $108.800')
+  })
+
+  it('Pagar pide la transacción a MS-Pagos y lleva el navegador a Webpay', async () => {
+    const usuario = userEvent.setup()
+    const transaccion = { url: 'https://webpay3gint.transbank.cl/webpayserver/initTransaction', token: 'token-123' }
+    iniciarPagoWebpay.mockResolvedValue(transaccion)
+    renderizar({ usuario: INQUILINO })
+
+    await usuario.click(await screen.findByRole('button', { name: 'Pagar $108.800 por la reserva N° 1' }))
+
+    expect(iniciarPagoWebpay).toHaveBeenCalledWith(1) // solo la reserva: el monto lo fija MS-Pagos
+    expect(irAWebpay).toHaveBeenCalledWith(transaccion)
+    expect(screen.getByRole('button', { name: 'Pagar $108.800 por la reserva N° 1' })).toHaveTextContent('Abriendo Webpay…')
+  })
+
+  it('Si MS-Pagos no puede iniciar el pago, muestra el motivo y permite reintentar', async () => {
+    const usuario = userEvent.setup()
+    iniciarPagoWebpay.mockRejectedValue({ response: { data: { mensaje: 'La reserva venció su plazo de pago' } } })
+    renderizar({ usuario: INQUILINO })
+
+    await usuario.click(await screen.findByRole('button', { name: 'Pagar $108.800 por la reserva N° 1' }))
+
+    expect(await screen.findByText('La reserva venció su plazo de pago')).toBeInTheDocument()
+    expect(irAWebpay).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pagar $108.800 por la reserva N° 1' })).toBeEnabled()
   })
 
   it('Muestra el seguro contratado y ofrece agregar uno a las reservas que no tienen', async () => {
