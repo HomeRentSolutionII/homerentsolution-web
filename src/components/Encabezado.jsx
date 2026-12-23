@@ -3,10 +3,10 @@ import { Link, NavLink } from 'react-router-dom'
 import { esAdmin, puedeReservar, tieneRol } from '../utils/permisos'
 
 // Menú principal. En pantallas chicas Bootstrap lo colapsa en un botón ☰.
-// Cada rol ve solo sus opciones: el panel (administrador y anfitrión) o Mis reservas (inquilino).
+// Cada rol ve solo sus opciones: el panel (administrador y anfitrión) o Mis reservas y Mis mensajes (inquilino).
 function Encabezado({ cantidadReservas, usuario, onCerrarSesion }) {
   return (
-    <Navbar expand="lg" variant="dark" sticky="top" className="encabezado">
+    <Navbar expand="xl" variant="dark" sticky="top" className="encabezado">
       <Container>
         <Navbar.Brand as={Link} to="/" className="fw-bold">
           <span aria-hidden="true">🏡</span> Home Rent Solution
@@ -27,9 +27,12 @@ function Encabezado({ cantidadReservas, usuario, onCerrarSesion }) {
             {tieneRol(usuario, 'ANFITRION') && (
               <Nav.Link as={NavLink} to="/admin">Panel anfitrión</Nav.Link>
             )}
+            {tieneRol(usuario, 'INQUILINO') && (
+              <Nav.Link as={NavLink} to="/mensajes">Mis mensajes</Nav.Link>
+            )}
           </Nav>
 
-          <div className="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+          <div className="d-flex flex-wrap align-items-center gap-2 py-2 py-xl-0">
             {puedeReservar(usuario) && (
               <Button as={Link} to="/reservas" variant="outline-light">
                 Mis reservas <Badge bg="warning" text="dark">{cantidadReservas}</Badge>

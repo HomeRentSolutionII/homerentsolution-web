@@ -32,6 +32,7 @@ import Contacto from './pages/Contacto'
 import DetalleBlog from './pages/DetalleBlog'
 import Inicio from './pages/Inicio'
 import Login from './pages/Login'
+import Mensajes from './pages/Mensajes'
 import NoEncontrada from './pages/NoEncontrada'
 import Nosotros from './pages/Nosotros'
 import PagoResultado from './pages/PagoResultado'
@@ -125,6 +126,11 @@ function App() {
                 <RutaProtegida usuario={usuario} roles={['INQUILINO']} />
               )
             }
+          />
+          {/* Mis mensajes: los avisos de MS-Mensajería, solo para inquilinos */}
+          <Route
+            path="/mensajes"
+            element={<RutaProtegida usuario={usuario} roles={['INQUILINO']}><Mensajes /></RutaProtegida>}
           />
           <Route path="/registro" element={<Registro />} />
           <Route

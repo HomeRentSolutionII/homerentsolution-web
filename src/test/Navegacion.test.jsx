@@ -49,6 +49,19 @@ describe('Encabezado', () => {
   })
 })
 
+describe('Mis mensajes en el menú', () => {
+  it('Solo el inquilino ve Mis mensajes', () => {
+    const { unmount } = render(
+      <MemoryRouter><Encabezado cantidadReservas={0} usuario={INQUILINO} onCerrarSesion={vi.fn()} /></MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: 'Mis mensajes' })).toHaveAttribute('href', '/mensajes')
+    unmount()
+
+    render(<MemoryRouter><Encabezado cantidadReservas={0} usuario={ADMIN} onCerrarSesion={vi.fn()} /></MemoryRouter>)
+    expect(screen.queryByRole('link', { name: 'Mis mensajes' })).not.toBeInTheDocument()
+  })
+})
+
 describe('RutaProtegida', () => {
   function renderizarCon(usuario) {
     render(
