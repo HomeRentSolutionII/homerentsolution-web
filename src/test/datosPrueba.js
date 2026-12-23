@@ -38,6 +38,11 @@ export const MENSAJES = [
 ]
 
 export const ANFITRIONES = [
-  { id: 1, nombre: 'Victor Urra', correo: 'anfitrion@duoc.cl' },
-  { id: 2, nombre: 'Jenny Salamanca', correo: 'jenny.salamanca@email.com' },
+  { id: 1, nombre: 'Victor Urra', correo: 'anfitrion@duoc.cl', verificado: true },
+  { id: 2, nombre: 'Jenny Salamanca', correo: 'jenny.salamanca@email.com', verificado: true },
+]
+
+// Perfiles de MS-Inquilinos como los entrega src/api/inquilinos.js (Pedro es el inquilino de USUARIOS)
+export const INQUILINOS = [
+  { id: 2, nombre: 'Pedro Gonzalez', correo: 'inquilino@duoc.cl', bloqueado: false },
 ]

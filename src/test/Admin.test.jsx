@@ -2,8 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listarAnfitriones } from '../api/anfitriones'
+import { cambiarVerificacionAnfitrion, listarAnfitriones } from '../api/anfitriones'
 import { eliminarMensaje, listarMensajes } from '../api/contacto'
+import { cambiarBloqueoInquilino, listarInquilinos } from '../api/inquilinos'
 import { cambiarEstadoLimpieza, listarLimpiezas, obtenerLimpiezaDeReserva } from '../api/limpiezas'
 import { listarPagos, obtenerPagoDeReserva } from '../api/pagos'
 import {
@@ -30,13 +31,14 @@ import DetalleReserva from '../pages/admin/DetalleReserva'
 import FormularioPropiedad from '../pages/admin/FormularioPropiedad'
 import FormularioUsuario from '../pages/admin/FormularioUsuario'
 import { validarPropiedad, validarUsuarioAdmin } from '../utils/validacionesAdmin'
-import { ADMIN, ANFITRION, ANFITRIONES, INQUILINO, MENSAJES, PROPIEDADES, RESERVAS, USUARIOS } from './datosPrueba'
+import { ADMIN, ANFITRION, ANFITRIONES, INQUILINO, INQUILINOS, MENSAJES, PROPIEDADES, RESERVAS, USUARIOS } from './datosPrueba'
 
 // Todos los microservicios simulados: las pruebas no necesitan el backend encendido
 vi.mock('../api/propiedades')
 vi.mock('../api/usuarios')
 vi.mock('../api/contacto')
 vi.mock('../api/anfitriones')
+vi.mock('../api/inquilinos')
 vi.mock('../api/seguros')
 vi.mock('../api/limpiezas', async (importOriginal) => ({
   ...(await importOriginal()), // se mantienen ESTADOS_LIMPIEZA y ACCIONES_LIMPIEZA
@@ -90,6 +92,15 @@ beforeEach(() => {
   listarMensajes.mockResolvedValue(MENSAJES)
   eliminarMensaje.mockResolvedValue()
   listarAnfitriones.mockResolvedValue(ANFITRIONES)
+  cambiarVerificacionAnfitrion.mockImplementation(async (id) => {
+    const anfitrion = ANFITRIONES.find((otro) => otro.id === id)
+    return { ...anfitrion, verificado: !anfitrion.verificado }
+  })
+  listarInquilinos.mockResolvedValue(INQUILINOS)
+  cambiarBloqueoInquilino.mockImplementation(async (id) => {
+    const inquilino = INQUILINOS.find((otro) => otro.id === id)
+    return { ...inquilino, bloqueado: !inquilino.bloqueado }
+  })
 })
 
 // Dibuja el panel en una URL, con las mismas rutas y permisos que App.jsx
@@ -336,6 +347,14 @@ describe('Mantenedor de propiedades', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Editar propiedad' })).toBeInTheDocument()
   })
 
+  it('Los anfitriones sin verificar aparecen en el formulario, pero no se pueden elegir', async () => {
+    listarAnfitriones.mockResolvedValueOnce([...ANFITRIONES, { id: 3, nombre: 'Rosa Díaz', correo: 'rosa@email.com', verificado: false }])
+    renderizarPanel('/admin/propiedades/nueva')
+
+    expect(await screen.findByRole('option', { name: 'Rosa Díaz (rosa@email.com) · sin verificar' })).toBeDisabled()
+    expect(screen.getByRole('option', { name: 'Victor Urra (anfitrion@duoc.cl)' })).toBeEnabled()
+  })
+
   it('Si el id no existe, avisa que la propiedad no se encontró', async () => {
     renderizarPanel('/admin/propiedades/999/editar')
     expect(await screen.findByRole('heading', { name: 'Propiedad no encontrada' })).toBeInTheDocument()
@@ -354,6 +373,45 @@ describe('Mantenedor de usuarios', () => {
 
     expect(eliminarUsuario).toHaveBeenCalledWith(3)
     expect(await screen.findByText('Se eliminó a Pedro.')).toBeInTheDocument()
+  })
+
+  it('Muestra el estado de cada cuenta y bloquea a un inquilino en MS-Inquilinos', async () => {
+    const usuario = userEvent.setup()
+    renderizarPanel('/admin/usuarios')
+
+    const filaPedro = await screen.findByRole('row', { name: /Pedro/ })
+    expect(within(filaPedro).getByText('Activo')).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /Victor/ })).getByText('Verificado')).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /Administrador/ })).getByText('—')).toBeInTheDocument()
+
+    await usuario.click(within(filaPedro).getByRole('button', { name: 'Bloquear Pedro' }))
+
+    expect(cambiarBloqueoInquilino).toHaveBeenCalledWith(2)
+    expect(await screen.findByText('Se bloqueó a Pedro: no podrá hacer reservas nuevas.')).toBeInTheDocument()
+    expect(within(filaPedro).getByText('Bloqueado')).toBeInTheDocument()
+    expect(within(filaPedro).getByRole('button', { name: 'Desbloquear Pedro' })).toBeInTheDocument()
+  })
+
+  it('Quita la verificación a un anfitrión en MS-Anfitriones', async () => {
+    const usuario = userEvent.setup()
+    renderizarPanel('/admin/usuarios')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Quitar verificación a Victor' }))
+
+    expect(cambiarVerificacionAnfitrion).toHaveBeenCalledWith(1)
+    expect(await screen.findByText('Se quitó la verificación a Victor.')).toBeInTheDocument()
+    const filaVictor = screen.getByRole('row', { name: /Victor/ })
+    expect(within(filaVictor).getByText('Sin verificar')).toBeInTheDocument()
+    expect(within(filaVictor).getByRole('button', { name: 'Verificar a Victor' })).toBeInTheDocument()
+  })
+
+  it('Si MS-Inquilinos no responde, la tabla se muestra igual, sin el botón de bloqueo', async () => {
+    listarInquilinos.mockRejectedValueOnce(new Error('sin conexión'))
+    renderizarPanel('/admin/usuarios')
+
+    const filaPedro = await screen.findByRole('row', { name: /Pedro/ })
+    expect(within(filaPedro).queryByRole('button', { name: /Bloquear/ })).not.toBeInTheDocument()
+    expect(within(filaPedro).getByText('—')).toBeInTheDocument()
   })
 
   // Rellena los campos obligatorios del formulario de usuario

@@ -4,6 +4,9 @@
 import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import cliente from '../api/cliente'
+import { cambiarVerificacionAnfitrion } from '../api/anfitriones'
+import { cambiarBloqueoInquilino } from '../api/inquilinos'
+import { listarMisMensajes } from '../api/mensajes'
 import { calcularPrecio } from '../api/precios'
 import { crearPropiedad, desdeBackend, listarPropiedades, obtenerPropiedad } from '../api/propiedades'
 import { cambiarEstadoLimpieza, listarLimpiezas } from '../api/limpiezas'
@@ -210,5 +213,33 @@ describe('MS-Usuarios', () => {
 
     expect(peticiones[0].datos).toMatchObject({ rol: 'ANFITRION', clave: 'clave1', direccion: null })
     expect(creado).toMatchObject({ id: 9, rol: 'ANFITRION', tipo: 'Anfitrión' })
+  })
+})
+
+describe('MS-Mensajería, MS-Inquilinos y MS-Anfitriones', () => {
+  it('Pide los avisos del inquilino de la sesión y deja solo el día de cada uno', async () => {
+    simularGateway(() => ({
+      data: [{ idMensaje: 5, contenido: 'Tu reserva N° 6 está confirmada', idEmisor: 6, idReceptor: 1, fecha: '2026-12-22T20:35:29.17' }],
+    }))
+
+    const avisos = await listarMisMensajes()
+
+    expect(peticiones[0]).toMatchObject({ metodo: 'GET', url: '/api/v1/mensajes/mis-mensajes' })
+    expect(avisos).toEqual([{ id: 5, fecha: '2026-12-22', contenido: 'Tu reserva N° 6 está confirmada' }])
+  })
+
+  it('Bloquea a un inquilino y verifica a un anfitrión con PUT, y traduce la respuesta', async () => {
+    simularGateway((config) => ({
+      data: config.url.includes('/inquilinos/')
+        ? { idInquilino: 2, nombre: 'Pedro Gonzalez', email: 'inquilino@duoc.cl', historialReservas: [], bloqueado: true }
+        : { idAnfitrion: 3, nombre: 'Rosa Díaz', email: 'rosa@email.com', telefono: '+56911112222', verificado: true },
+    }))
+
+    expect(await cambiarBloqueoInquilino(2)).toEqual({ id: 2, nombre: 'Pedro Gonzalez', correo: 'inquilino@duoc.cl', bloqueado: true })
+    expect(await cambiarVerificacionAnfitrion(3)).toEqual({ id: 3, nombre: 'Rosa Díaz', correo: 'rosa@email.com', verificado: true })
+    expect(peticiones.map(({ metodo, url }) => `${metodo} ${url}`)).toEqual([
+      'PUT /api/v1/inquilinos/2/bloquear',
+      'PUT /api/v1/anfitriones/3/verificar',
+    ])
   })
 })

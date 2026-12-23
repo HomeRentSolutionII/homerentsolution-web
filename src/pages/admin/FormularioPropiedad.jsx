@@ -152,12 +152,15 @@ function FormularioPropiedad() {
             </Row>
 
             <CampoFormulario id="idAnfitrion" etiqueta="Anfitrión" obligatorio error={errores.idAnfitrion}
-              ayuda="Dueño de la propiedad, registrado en MS-Anfitriones.">
+              ayuda="Dueño de la propiedad, registrado en MS-Anfitriones. Solo se pueden elegir anfitriones verificados.">
               <Form.Select name="idAnfitrion" value={datos.idAnfitrion} onChange={manejarCambio}
                 isInvalid={!!errores.idAnfitrion}>
                 <option value="">Seleccionar anfitrión</option>
                 {anfitriones.map((anfitrion) => (
-                  <option key={anfitrion.id} value={anfitrion.id}>{anfitrion.nombre} ({anfitrion.correo})</option>
+                  // MS-Propiedades solo acepta anfitriones verificados: los demás se muestran, pero no se pueden elegir
+                  <option key={anfitrion.id} value={anfitrion.id} disabled={!anfitrion.verificado}>
+                    {anfitrion.nombre} ({anfitrion.correo}){anfitrion.verificado ? '' : ' · sin verificar'}
+                  </option>
                 ))}
               </Form.Select>
             </CampoFormulario>
